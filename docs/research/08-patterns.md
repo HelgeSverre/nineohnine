@@ -1486,10 +1486,10 @@ AC: ................
 
 Sources: VEENA-TRANCE, BKTRANCE, SA-UPLIFT, MR4, MRROLL, ATK-ROLLS.
 
-#### 🟡 TRN-1  Classic Trance 1
+#### 🟡 TRN-1  Uplifting Trance
 
 ```pattern
-name: Classic Trance 1
+name: Uplifting Trance
 id: TRN-1
 genre: trance
 bpm: 136-140
@@ -1498,22 +1498,23 @@ length: 16
 shuffle: 0
 flam: 0
 ref: constructed
-basis: kick on every beat, off-beat open hat, snare+clap on 2 and 4 (Veena trance, Beatkey trance, Step Atlas uplifting trance, nnaud, MusicRadar agree)
+basis: kick on every beat, accented off-beat open hat, closed hat on the 2nd and 4th 16th of each beat (kick, tick, open, tick), clap over snare on 2 and 4
 src: VEENA-TRANCE, BKTRANCE, SA-UPLIFT, MR4
 conf: 🟡
 knobs: BD DECAY short-medium (short tail, punchy); OH DECAY set so it closes before the next kick; SD+CP layered (reverb outside)
-note: No shuffle. The 909 open hat has no accent of its own: lift it with Total Accent on 3/7/11/15.
+note: No shuffle. The hat line never plays on the beat: the kick has the beat, the open hat the off-beat.
 BD: X...X...X...X...
 SD: ....x.......x...
-CP: ....x.......x...
-OH: ..x...x...x...x.
-AC: ..A...A...A...A.
+CP: ....X.......X...
+CH: .x.x.x.x.x.x.x.x
+OH: ..X...X...X...X.
+AC: ................
 ```
 
-#### 🟡 TRN-2  Classic Trance 2 (Perc + Rolling Hats)
+#### 🟡 TRN-2  Trance Peak (Ride)
 
 ```pattern
-name: Classic Trance 2 (Perc + Rolling Hats)
+name: Trance Peak (Ride)
 id: TRN-2
 genre: trance
 bpm: 136-140
@@ -1522,17 +1523,17 @@ length: 16
 shuffle: 0
 flam: 0
 ref: constructed
-basis: Beatkey: rolling 16th/odd-step hats and off-beat percussion on 2/6/10/14; hats on odd steps collide with the open hat on 3/7/11/15 and the OH wins on the 909
+basis: TRN-1 plus the ride on every 8th for the peak of the track
 src: BKTRANCE, VEENA-TRANCE
 conf: 🟡
-knobs: HT TUNE high, DECAY short (conga/bongo feel)
-note: Busier: hi-tom percussion on the 'e' of each beat, closed hat on the beats only (hat voice is shared with OH).
+knobs: RD DECAY short, RD LEVEL under the hats; OH DECAY set so it closes before the next kick
+note: The same groove with the ride on top. The earlier version (hi tom on the 2nd 16th, closed hat on the beats) did not sound like trance and is gone.
 BD: X...X...X...X...
 SD: ....x.......x...
-HT: .x...x...x...x..
-CP: ....x.......x...
-CH: x...x...x...x...
-OH: ..x...x...x...x.
+CP: ....X.......X...
+CH: .x.x.x.x.x.x.x.x
+OH: ..X...X...X...X.
+RD: x.x.x.x.x.x.x.x.
 AC: ................
 ```
 
@@ -1548,13 +1549,12 @@ length: 16
 shuffle: 0
 flam: 0
 ref: constructed
-basis: Veena/Beatkey: build-up snare roll over the last bar, kick pulled for the final bar so the drop lands; velocity rising from soft to full
+basis: build-up snare roll over the last bar with the kick out: 8ths for the first half, then 16ths, accented for the last beat
 src: VEENA-TRANCE, MRROLL, ATK-ROLLS
 conf: 🟡
 knobs: SD DECAY up through the roll; TOTAL ACCENT on the last four steps
-note: No kick: snare 16ths, normal for 1-8, accented 9-16, Total Accent on 13-16.
-SD: xxxxxxxxXXXXXXXX
-CR: x...............
+note: No kick and no crash: the crash belongs to the first step of the bar after the build.
+SD: x.x.x.x.xxxxXXXX
 AC: ............AAAA
 ```
 

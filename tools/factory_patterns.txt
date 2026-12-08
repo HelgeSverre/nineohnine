@@ -529,7 +529,7 @@ AC: ................
 ### C-01
 
 ```pattern
-name: Classic Trance 1
+name: Uplifting Trance
 id: TRN-1
 genre: Trance
 bpm: 136-140
@@ -541,15 +541,16 @@ ref: constructed
 conf: 🟡
 BD: X...X...X...X...
 SD: ....x.......x...
-CP: ....x.......x...
-OH: ..x...x...x...x.
-AC: ..A...A...A...A.
+CP: ....X.......X...
+CH: .x.x.x.x.x.x.x.x
+OH: ..X...X...X...X.
+AC: ................
 ```
 
 ### C-02
 
 ```pattern
-name: Classic Trance 2
+name: Trance Peak (Ride)
 id: TRN-2
 genre: Trance
 bpm: 136-140
@@ -561,10 +562,10 @@ ref: constructed
 conf: 🟡
 BD: X...X...X...X...
 SD: ....x.......x...
-HT: .x...x...x...x..
-CP: ....x.......x...
-CH: x...x...x...x...
-OH: ..x...x...x...x.
+CP: ....X.......X...
+CH: .x.x.x.x.x.x.x.x
+OH: ..X...X...X...X.
+RD: x.x.x.x.x.x.x.x.
 AC: ................
 ```
 
@@ -581,8 +582,7 @@ shuffle: 0
 flam: 0
 ref: constructed
 conf: 🟡
-SD: xxxxxxxxXXXXXXXX
-CR: x...............
+SD: x.x.x.x.xxxxXXXX
 AC: ............AAAA
 ```
 
