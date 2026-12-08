@@ -17,7 +17,14 @@
 #define DISTRHO_PLUGIN_IS_RT_SAFE 1
 #define DISTRHO_PLUGIN_IS_SYNTH 1
 #define DISTRHO_PLUGIN_NUM_INPUTS 0
+// The stereo output and one output for each of the ten sound sources. A
+// build with NINEOHNINE_STEREO_ONLY (the Audio Unit and the preview
+// programs) has the stereo output only.
+#ifdef NINEOHNINE_STEREO_ONLY
 #define DISTRHO_PLUGIN_NUM_OUTPUTS 2
+#else
+#define DISTRHO_PLUGIN_NUM_OUTPUTS 12
+#endif
 #define DISTRHO_PLUGIN_WANT_MIDI_INPUT 1
 #define DISTRHO_PLUGIN_WANT_PROGRAMS 1
 #define DISTRHO_PLUGIN_WANT_STATE 1

@@ -23,7 +23,18 @@ static_assert(kParameterPlayMode == 54);
 static_assert(kParameterIntSeq == 55);
 static_assert(kParameterHostSync == 56);
 static_assert(kParameterTempo == 57);
-static_assert(kParameterCount == 58);
+static_assert(kParameterDuckAmount == 58);
+static_assert(kParameterDuckRelease == 59);
+static_assert(kParameterDelayHh == 60);
+static_assert(kParameterDelayCp == 61);
+static_assert(kParameterDelayRd == 62);
+static_assert(kParameterDelayTime == 63);
+static_assert(kParameterDelayFeedback == 64);
+static_assert(kParameterDelayTone == 65);
+static_assert(kParameterCompAmount == 66);
+static_assert(kParameterDrive == 67);
+static_assert(kParameterOutputs == 68);
+static_assert(kParameterCount == 69);
 static_assert(kSoundParameterCount == 51);
 
 int main() {
@@ -71,17 +82,45 @@ int main() {
           static_cast<float>(kPatternCount - 1));
     CHECK(clampParameter(99, 0.3f) == 0.0f || clampParameter(99, 0.3f) == 0.3f);
 
+    // The effects are off at their defaults, and they are extended
+    // controls and kit parameters. The routing and the sequencer are not.
+    CHECK(kParameterSpecs[kParameterDuckAmount].defaultValue == 0.0f);
+    CHECK(kParameterSpecs[kParameterDelayHh].defaultValue == 0.0f);
+    CHECK(kParameterSpecs[kParameterDelayCp].defaultValue == 0.0f);
+    CHECK(kParameterSpecs[kParameterDelayRd].defaultValue == 0.0f);
+    CHECK(kParameterSpecs[kParameterCompAmount].defaultValue == 0.0f);
+    CHECK(kParameterSpecs[kParameterDrive].defaultValue == 0.0f);
+    CHECK(kParameterSpecs[kParameterOutputs].defaultValue == kOutputsMix);
+    CHECK(kParameterSpecs[kParameterDelayTime].maximum ==
+          static_cast<float>(kDelayTimeNames.size() - 1));
+    for (std::uint32_t i = 0; i < kParameterCount; ++i) {
+        const bool effect =
+            i >= kParameterDuckAmount && i <= kParameterDrive;
+        CHECK(isEffectParameter(i) == effect);
+        CHECK(isKitParameter(i) == (i < kSoundParameterCount || effect));
+        CHECK(isExtendedParameter(i) ==
+              ((i >= kFirstExtendedParameter && i < kSoundParameterCount) ||
+               effect));
+    }
+    // A host can automate every parameter.
+    for (std::uint32_t i = 0; i < kParameterCount; ++i)
+        CHECK(kParameterSpecs[i].automatable);
+
     // The kits. The first is the table of defaults.
-    for (std::uint32_t i = 0; i < kSoundParameterCount; ++i)
-        CHECK(programValue(kPrograms[0], i) == kParameterSpecs[i].defaultValue);
+    for (std::uint32_t i = 0; i < kParameterCount; ++i)
+        if (isKitParameter(i))
+            CHECK(programValue(kPrograms[0], i) ==
+                  kParameterSpecs[i].defaultValue);
     for (std::size_t p = 0; p < kPrograms.size(); ++p) {
         const Program& program = kPrograms[p];
         CHECK(program.name != nullptr && std::strlen(program.name) > 0);
         CHECK(program.changeCount <= program.changes.size());
         for (std::size_t c = 0; c < program.changeCount; ++c) {
             const KitChange& change = program.changes[c];
-            CHECK(change.parameter < kSoundParameterCount);
+            CHECK(isKitParameter(change.parameter));
             CHECK(change.value >= 0.0f && change.value <= 1.0f);
+            CHECK(change.value !=
+                  kParameterSpecs[change.parameter].defaultValue);
             CHECK(programValue(program, change.parameter) == change.value);
             for (std::size_t d = 0; d < c; ++d)
                 CHECK(program.changes[d].parameter != change.parameter);

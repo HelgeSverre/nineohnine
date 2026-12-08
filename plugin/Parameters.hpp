@@ -13,7 +13,9 @@ namespace nineohnine::plugin {
 //
 // The first block is the panel of the hardware. The second block is the
 // extended controls: at their default position the voice equals the
-// hardware. The third block is the sequencer and the editor mode.
+// hardware. The third block is the sequencer and the editor mode. The
+// fourth block is the effects and the output routing: at their default
+// position the effects are off.
 enum ParameterId : std::uint32_t {
     kParameterTotalAccent = 0,
     kParameterBdTune,
@@ -75,6 +77,18 @@ enum ParameterId : std::uint32_t {
     kParameterIntSeq,
     kParameterHostSync,
     kParameterTempo,
+
+    kParameterDuckAmount,
+    kParameterDuckRelease,
+    kParameterDelayHh,
+    kParameterDelayCp,
+    kParameterDelayRd,
+    kParameterDelayTime,
+    kParameterDelayFeedback,
+    kParameterDelayTone,
+    kParameterCompAmount,
+    kParameterDrive,
+    kParameterOutputs,
     kParameterCount
 };
 
@@ -82,6 +96,26 @@ enum ParameterId : std::uint32_t {
 inline constexpr std::uint32_t kSoundParameterCount = kParameterMode;
 // The first extended control.
 inline constexpr std::uint32_t kFirstExtendedParameter = kParameterBdPitch;
+// The effects: the kick ducking, the delay, the compressor and the drive.
+inline constexpr std::uint32_t kFirstEffectParameter = kParameterDuckAmount;
+inline constexpr std::uint32_t kEffectParameterEnd = kParameterOutputs;
+
+constexpr bool isEffectParameter(const std::uint32_t index) noexcept {
+    return index >= kFirstEffectParameter && index < kEffectParameterEnd;
+}
+
+// A kit sets the sound parameters and the effects. It does not set the
+// sequencer, the editor mode or the output routing.
+constexpr bool isKitParameter(const std::uint32_t index) noexcept {
+    return index < kSoundParameterCount || isEffectParameter(index);
+}
+
+// A control that only the Extended mode uses. In the Authentic mode it has
+// the effect of its default position.
+constexpr bool isExtendedParameter(const std::uint32_t index) noexcept {
+    return (index >= kFirstExtendedParameter && index < kSoundParameterCount) ||
+           isEffectParameter(index);
+}
 
 struct ParameterSpec {
     const char* name;
@@ -169,6 +203,18 @@ inline constexpr std::array<ParameterSpec, kParameterCount> kParameterSpecs{{
     choice("Internal Sequencer", "int_seq", 1.0f, 1.0f),
     choice("Host Sync", "host_sync", 1.0f, 1.0f),
     {"Tempo", "tempo", "BPM", 37.0f, 290.0f, 120.0f, false, false, true},
+
+    knob("Duck Amount", "duck_amount", 0.0f),
+    knob("Duck Release", "duck_release", 0.5f),
+    knob("Delay Hi-Hat", "delay_hh", 0.0f),
+    knob("Delay Hand Clap", "delay_cp", 0.0f),
+    knob("Delay Ride", "delay_rd", 0.0f),
+    choice("Delay Time", "delay_time", 4.0f, 3.0f),
+    knob("Delay Feedback", "delay_feedback", 0.35f),
+    knob("Delay Tone", "delay_tone", 0.5f),
+    knob("Compressor", "comp_amount", 0.0f),
+    knob("Drive", "drive", 0.0f),
+    choice("Outputs", "outputs", 1.0f, 0.0f),
 }};
 
 // - Authentic: the extended controls have no effect. Each voice is the
@@ -191,6 +237,35 @@ inline constexpr std::array<const char*, 3> kPlayModeNames{{
     "Live",
     "Host Note",
     "Chain",
+}};
+
+// The time of the delay, in 16th notes times 3: a 16th, an 8th triplet, an
+// 8th, a dotted 8th and a quarter.
+inline constexpr std::array<const char*, 5> kDelayTimeNames{{
+    "1/16",
+    "1/8T",
+    "1/8",
+    "1/8D",
+    "1/4",
+}};
+
+// The length of each delay time in quarter notes.
+inline constexpr std::array<double, 5> kDelayTimeQuarters{{
+    0.25,
+    1.0 / 3.0,
+    0.5,
+    0.75,
+    1.0,
+}};
+
+// - Mix: the stereo output carries all voices. The voice outputs are silent.
+// - Separate: each voice goes to its own output. The stereo output carries
+//   only the delay.
+enum Outputs : int { kOutputsMix = 0, kOutputsSeparate };
+
+inline constexpr std::array<const char*, 2> kOutputsNames{{
+    "Mix",
+    "Separate",
 }};
 
 inline constexpr std::array<const char*, 2> kSwitchNames{{
@@ -230,8 +305,9 @@ inline float denormaliseParameter(const std::uint32_t index,
                                      (spec.maximum - spec.minimum) * limited);
 }
 
-// A kit: a name and the values of the sound parameters that differ from
-// their defaults. A kit does not change the sequencer parameters.
+// A kit: a name and the values of the kit parameters (isKitParameter) that
+// differ from their defaults. A kit does not change the sequencer
+// parameters.
 struct KitChange {
     ParameterId parameter;
     float value;
@@ -239,12 +315,12 @@ struct KitChange {
 
 struct Program {
     const char* name;
-    std::array<KitChange, 10> changes;
+    std::array<KitChange, 16> changes;
     std::size_t changeCount;
 };
 
 // Factory kits. Add new kits at the end: hosts store the kit number.
-inline constexpr std::array<Program, 5> kPrograms{{
+inline constexpr std::array<Program, 6> kPrograms{{
     {"Init Kit", {}, 0},
     {"Deep House",
      {{{kParameterBdTune, 0.4f},
@@ -286,9 +362,27 @@ inline constexpr std::array<Program, 5> kPrograms{{
        {kParameterLtDecay, 0.8f},
        {kParameterLtTune, 0.3f}}},
      6},
+    // A short kick, the open hat closed before the next kick, the hats
+    // ducked by the kick and repeated by the delay.
+    {"Trance",
+     {{{kParameterBdTune, 0.55f},
+       {kParameterBdAttack, 0.75f},
+       {kParameterBdDecay, 0.38f},
+       {kParameterSdSnappy, 0.65f},
+       {kParameterChDecay, 0.2f},
+       {kParameterOhDecay, 0.45f},
+       {kParameterCpTail, 0.6f},
+       {kParameterRdLevel, 0.55f},
+       {kParameterDuckAmount, 0.5f},
+       {kParameterDuckRelease, 0.4f},
+       {kParameterDelayHh, 0.3f},
+       {kParameterDelayCp, 0.15f},
+       {kParameterDelayFeedback, 0.4f},
+       {kParameterCompAmount, 0.35f}}},
+     14},
 }};
 
-// The value that `program` gives to the sound parameter `index`.
+// The value that `program` gives to the kit parameter `index`.
 constexpr float programValue(const Program& program,
                              const std::uint32_t index) noexcept {
     for (std::size_t i = 0; i < program.changeCount; ++i)

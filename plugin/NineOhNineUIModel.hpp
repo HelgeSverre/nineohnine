@@ -328,19 +328,41 @@ constexpr Rect panelRect() noexcept {
 inline constexpr float kPanelX = 1044.0f;
 inline constexpr float kPanelWidth = 208.0f;
 
+// The panel has two pages: the settings of the pattern, and the effects
+// with the output routing. A row of two tabs at its top selects the page.
+enum PanelTab : int { kPanelPattern = 0, kPanelEffects, kPanelTabCount };
+
+inline constexpr std::array<const char*, kPanelTabCount> kPanelTabNames{{
+    "PATTERN",
+    "FX",
+}};
+
+constexpr Rect panelTabRect(const int tab) noexcept {
+    return {kPanelX + 106.0f * static_cast<float>(tab), 418.0f, 102.0f, 22.0f};
+}
+
+// The y positions of the captions and the text of the pattern page.
+inline constexpr float kScaleChipY = 448.0f;
+inline constexpr float kShuffleChipY = 499.0f;
+inline constexpr float kShuffleHintY = 552.0f;
+inline constexpr float kLastStepChipY = 568.0f;
+inline constexpr float kEditRuleY = 620.0f;
+inline constexpr float kEditChipY = 627.0f;
+inline constexpr float kEditHintY = 709.0f;
+
 constexpr Rect scaleRect(const int scale) noexcept {
-    return {kPanelX + 53.0f * static_cast<float>(scale), 438.0f, 49.0f, 24.0f};
+    return {kPanelX + 53.0f * static_cast<float>(scale), 466.0f, 49.0f, 24.0f};
 }
 constexpr Rect shuffleRect(const int shuffle) noexcept {
     const float width = (kPanelWidth - 18.0f) / 7.0f;
-    return {kPanelX + (width + 3.0f) * static_cast<float>(shuffle), 489.0f,
+    return {kPanelX + (width + 3.0f) * static_cast<float>(shuffle), 517.0f,
             width, 24.0f};
 }
 constexpr Rect lastStepRect() noexcept {
-    return {kPanelX, 558.0f, 100.0f, 26.0f};
+    return {kPanelX, 586.0f, 100.0f, 26.0f};
 }
 constexpr Rect flamRect() noexcept {
-    return {kPanelX + 108.0f, 558.0f, 100.0f, 26.0f};
+    return {kPanelX + 108.0f, 586.0f, 100.0f, 26.0f};
 }
 
 // The buttons of the Edit group, in two rows of three.
@@ -362,18 +384,73 @@ inline constexpr std::array<const char*, kEditCount> kEditNames{{
 constexpr Rect editRect(const int button) noexcept {
     const float width = (kPanelWidth - 8.0f) / 3.0f;
     return {kPanelX + (width + 4.0f) * static_cast<float>(button % 3),
-            622.0f + 28.0f * static_cast<float>(button / 3), width, 24.0f};
+            645.0f + 28.0f * static_cast<float>(button / 3), width, 24.0f};
 }
 // The pattern as a MIDI file: a button that opens a file dialog, and an
 // area that the user drags to the host.
 constexpr Rect exportRect() noexcept {
-    return {kPanelX, 732.0f, 100.0f, 28.0f};
+    return {kPanelX, 736.0f, 100.0f, 28.0f};
 }
 constexpr Rect dragRect() noexcept {
-    return {kPanelX + 108.0f, 732.0f, 100.0f, 28.0f};
+    return {kPanelX + 108.0f, 736.0f, 100.0f, 28.0f};
 }
 constexpr Rect restoreRect() noexcept {
-    return {kPanelX, 768.0f, kPanelWidth, 28.0f};
+    return {kPanelX, 770.0f, kPanelWidth, 28.0f};
+}
+
+// ---- Effects page ----
+
+// The knobs of the effects page. They are extended controls: small, and
+// without effect in the Authentic mode.
+struct PanelKnob {
+    ParameterId parameter;
+    const char* label;
+    float x;
+    float y;
+};
+
+inline constexpr float kPanelKnobRadius = 14.0f;
+inline constexpr float kDuckChipY = 448.0f;
+inline constexpr float kMasterChipX = kPanelX + 104.0f;
+inline constexpr float kDelayRuleY = 526.0f;
+inline constexpr float kDelayChipY = 534.0f;
+inline constexpr float kOutputsRuleY = 704.0f;
+inline constexpr float kOutputsChipY = 712.0f;
+inline constexpr float kOutputsHintY = 772.0f;
+
+inline constexpr std::array<PanelKnob, 9> kPanelKnobs{{
+    {kParameterDuckAmount, "AMOUNT", kPanelX + 26.0f, 486.0f},
+    {kParameterDuckRelease, "RELEASE", kPanelX + 78.0f, 486.0f},
+    {kParameterCompAmount, "COMP", kPanelX + 130.0f, 486.0f},
+    {kParameterDrive, "DRIVE", kPanelX + 182.0f, 486.0f},
+    {kParameterDelayHh, "HI HAT", kPanelX + 35.0f, 572.0f},
+    {kParameterDelayCp, "CLAP", kPanelX + 104.0f, 572.0f},
+    {kParameterDelayRd, "RIDE", kPanelX + 173.0f, 572.0f},
+    {kParameterDelayFeedback, "FEEDBACK", kPanelX + 35.0f, 628.0f},
+    {kParameterDelayTone, "TONE", kPanelX + 104.0f, 628.0f},
+}};
+
+// The centre of the label below a panel knob.
+constexpr float panelKnobLabelY(const PanelKnob& knob) noexcept {
+    return knob.y + kPanelKnobRadius + 10.0f;
+}
+
+// The area that takes the pointer: the knob and its label.
+constexpr Rect panelKnobRect(const PanelKnob& knob) noexcept {
+    return {knob.x - 23.0f, knob.y - kPanelKnobRadius - 2.0f, 46.0f,
+            2.0f * kPanelKnobRadius + 20.0f};
+}
+
+inline constexpr int kDelayTimeCount = 5;
+constexpr Rect delayTimeRect(const int time) noexcept {
+    const float width = (kPanelWidth - 12.0f) / 5.0f;
+    return {kPanelX + (width + 3.0f) * static_cast<float>(time), 668.0f, width,
+            24.0f};
+}
+
+constexpr Rect outputsRect(const int outputs) noexcept {
+    return {kPanelX + 106.0f * static_cast<float>(outputs), 730.0f, 102.0f,
+            26.0f};
 }
 
 // ---- Menus ----
@@ -511,6 +588,9 @@ enum class Target {
     PatternMenu, // the pattern selector: opens the list
     ExportMidi,
     DragMidi,
+    PanelTab,  // a: the page
+    DelayTime, // a: the time
+    Outputs,   // a: the routing
 };
 
 struct Hit {
@@ -543,7 +623,9 @@ constexpr Cursor cursorFor(const Target target) noexcept {
     }
 }
 
-constexpr Hit hitTest(const double x, const double y) noexcept {
+// `tab` is the page that the panel shows.
+constexpr Hit hitTest(const double x, const double y,
+                      const int tab = kPanelPattern) noexcept {
     if (y < kHeaderHeight) {
         if (kitPrevious().contains(x, y))
             return {Target::KitPrevious};
@@ -593,6 +675,21 @@ constexpr Hit hitTest(const double x, const double y) noexcept {
         return {};
     }
     if (panelRect().contains(x, y)) {
+        for (int page = 0; page < kPanelTabCount; ++page)
+            if (panelTabRect(page).contains(x, y))
+                return {Target::PanelTab, page};
+        if (tab == kPanelEffects) {
+            for (const PanelKnob& knob : kPanelKnobs)
+                if (panelKnobRect(knob).contains(x, y))
+                    return {Target::Knob, static_cast<int>(knob.parameter)};
+            for (int time = 0; time < kDelayTimeCount; ++time)
+                if (delayTimeRect(time).contains(x, y))
+                    return {Target::DelayTime, time};
+            for (int outputs = 0; outputs < 2; ++outputs)
+                if (outputsRect(outputs).contains(x, y))
+                    return {Target::Outputs, outputs};
+            return {};
+        }
         for (int scale = 0; scale < kScaleCount; ++scale)
             if (scaleRect(scale).contains(x, y))
                 return {Target::Scale, scale};

@@ -38,6 +38,7 @@ public:
         parameters_[kParameterRun].store(1.0f, std::memory_order_relaxed);
         parameters_[kParameterHostSync].store(0.0f, std::memory_order_relaxed);
 #endif
+        dsp_.setVoiceOutputsAvailable(DISTRHO_PLUGIN_NUM_OUTPUTS > 2);
         dsp_.setSampleRate(getSampleRate());
         dsp_.reset(parameterSnapshot());
         sequencer_.reset();
@@ -52,12 +53,35 @@ protected:
     const char* getMaker() const override { return "Helge Sverre"; }
     const char* getHomePage() const override { return "https://helgesver.re"; }
     const char* getLicense() const override { return "GPL-3.0-or-later"; }
-    std::uint32_t getVersion() const override { return d_version(0, 1, 1); }
+    std::uint32_t getVersion() const override { return d_version(0, 2, 0); }
 
     void initAudioPort(const bool input, const std::uint32_t index,
                        AudioPort& port) override {
-        port.groupId = kPortGroupStereo;
-        Plugin::initAudioPort(input, index, port);
+        using namespace nineohnine::plugin;
+        if (input || index < 2) {
+            port.groupId = kPortGroupStereo;
+            Plugin::initAudioPort(input, index, port);
+            return;
+        }
+        // One output for each sound source. Each is a group of its own, so
+        // that a host shows it as a mono bus.
+        const std::size_t source = index - 2;
+        if (source >= kSourceNames.size())
+            return;
+        port.name = kSourceNames[source];
+        port.symbol = String("out_") + kSourceSymbols[source];
+        port.groupId = static_cast<std::uint32_t>(source);
+    }
+
+    void initPortGroup(const std::uint32_t groupId,
+                       PortGroup& portGroup) override {
+        using namespace nineohnine::plugin;
+        if (groupId < kSourceNames.size()) {
+            portGroup.name = kSourceNames[groupId];
+            portGroup.symbol = String("voice_") + kSourceSymbols[groupId];
+            return;
+        }
+        Plugin::initPortGroup(groupId, portGroup);
     }
 
     void initParameter(const std::uint32_t index,
@@ -81,6 +105,10 @@ protected:
             setEnumeration(parameter, kModeNames);
         } else if (index == kParameterPlayMode) {
             setEnumeration(parameter, kPlayModeNames);
+        } else if (index == kParameterDelayTime) {
+            setEnumeration(parameter, kDelayTimeNames);
+        } else if (index == kParameterOutputs) {
+            setEnumeration(parameter, kOutputsNames);
         } else if (index == kParameterRun || index == kParameterIntSeq ||
                    index == kParameterHostSync) {
             parameter.hints |= kParameterIsBoolean;
@@ -94,14 +122,16 @@ protected:
             programName = nineohnine::plugin::kPrograms[index].name;
     }
 
-    // A kit sets the sound parameters. It does not change the sequencer.
+    // A kit sets the sound parameters and the effects. It does not change
+    // the sequencer or the output routing.
     void loadProgram(const std::uint32_t index) override {
         using namespace nineohnine::plugin;
         if (index >= kPrograms.size())
             return;
-        for (std::uint32_t i = 0; i < kSoundParameterCount; ++i)
-            parameters_[i].store(programValue(kPrograms[index], i),
-                                 std::memory_order_relaxed);
+        for (std::uint32_t i = 0; i < kParameterCount; ++i)
+            if (isKitParameter(i))
+                parameters_[i].store(programValue(kPrograms[index], i),
+                                     std::memory_order_relaxed);
     }
 
     void initState(const std::uint32_t index, State& state) override {
@@ -201,7 +231,6 @@ protected:
             return;
 
         const NineOhNineDSP::Parameters parameters = parameterSnapshot();
-        dsp_.setParameters(parameters);
         const double sampleRate = dsp_.sampleRate();
         eventCount_ = 0;
 
@@ -245,6 +274,9 @@ protected:
         if (hostSync && time.bbt.valid && time.bbt.beatsPerMinute > 0.0)
             bpm = time.bbt.beatsPerMinute;
         const double ticksPerFrame = bpm * kTicksPerQuarter / (60.0 * sampleRate);
+        // The delay keeps time with the sequencer.
+        dsp_.setTempo(bpm);
+        dsp_.setParameters(parameters);
 
         if (!wantRun) {
             if (sequencer_.running())
@@ -294,7 +326,7 @@ protected:
                 shared.hits[static_cast<std::size_t>(event.voice)].fetch_add(
                     1, std::memory_order_relaxed);
             }
-            const StereoSample output = dsp_.process();
+            const Frame output = dsp_.process();
 #ifdef NINEOHNINE_PREVIEW_SILENT
             // The screenshot build must not play.
             (void)output;
@@ -303,6 +335,12 @@ protected:
 #else
             outputs[0][i] = safeOutputSample(output.left);
             outputs[1][i] = safeOutputSample(output.right);
+#endif
+#if DISTRHO_PLUGIN_NUM_OUTPUTS > 2
+            for (std::size_t source = 0; source < kSourceCount; ++source)
+                if (outputs[source + 2] != nullptr)
+                    outputs[source + 2][i] =
+                        safeOutputSample(output.voices[source]);
 #endif
         }
 

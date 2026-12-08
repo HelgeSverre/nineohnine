@@ -77,6 +77,8 @@ std::vector<Control> controls() {
     all.push_back({restoreRect(), {Target::Restore}, "restore"});
     all.push_back({exportRect(), {Target::ExportMidi}, "export"});
     all.push_back({dragRect(), {Target::DragMidi}, "drag"});
+    for (int tab = 0; tab < kPanelTabCount; ++tab)
+        all.push_back({panelTabRect(tab), {Target::PanelTab, tab}, "tab"});
     return all;
 }
 
@@ -188,6 +190,64 @@ int main() {
     CHECK(inside(shuffleRect(kShuffleMaximum), panelRect()));
     CHECK(inside(editRect(kEditCount - 1), panelRect()));
     CHECK(inside(hostSyncRect(), transportRect()));
+
+    // The effects page of the panel: every effect parameter has one
+    // control, the controls lie inside the panel below the tabs, do not
+    // overlap, and take the pointer only while the page shows.
+    {
+        std::vector<Control> page;
+        for (const PanelKnob& knob : kPanelKnobs)
+            page.push_back({panelKnobRect(knob),
+                            {Target::Knob, static_cast<int>(knob.parameter)},
+                            knob.label});
+        for (int time = 0; time < kDelayTimeCount; ++time)
+            page.push_back({delayTimeRect(time), {Target::DelayTime, time},
+                            "delay time"});
+        for (int outputs = 0; outputs < 2; ++outputs)
+            page.push_back(
+                {outputsRect(outputs), {Target::Outputs, outputs}, "outputs"});
+        for (std::size_t i = 0; i < page.size(); ++i) {
+            const Control& control = page[i];
+            CHECK(inside(control.rect, panelRect()));
+            CHECK(control.rect.y >= panelTabRect(0).bottom());
+            const double x = control.rect.centreX();
+            const double y = control.rect.centreY();
+            CHECK(hitTest(x, y, kPanelEffects) == control.hit);
+            CHECK(hitTest(x, y, kPanelPattern) != control.hit);
+            CHECK(hitTest(x, y) == hitTest(x, y, kPanelPattern));
+            for (std::size_t j = 0; j < i; ++j)
+                CHECK(!overlap(control.rect, page[j].rect));
+        }
+        // The tabs work on both pages. The pattern controls take nothing
+        // on the effects page.
+        for (int tab = 0; tab < kPanelTabCount; ++tab)
+            CHECK(hitTest(panelTabRect(tab).centreX(),
+                          panelTabRect(tab).centreY(), kPanelEffects) ==
+                  (Hit{Target::PanelTab, tab}));
+        CHECK(hitTest(restoreRect().centreX(), restoreRect().centreY(),
+                      kPanelEffects)
+                  .target != Target::Restore);
+        CHECK(hitTest(scaleRect(0).centreX(), scaleRect(0).centreY(),
+                      kPanelEffects)
+                  .target != Target::Scale);
+        // The delay time has a key for each value. Each effect knob is
+        // on the page once, and no effect knob is in a voice section.
+        CHECK(kDelayTimeCount == static_cast<int>(kDelayTimeNames.size()));
+        for (std::uint32_t parameter = 0; parameter < kParameterCount;
+             ++parameter) {
+            int count = 0;
+            for (const PanelKnob& knob : kPanelKnobs)
+                count += knob.parameter == parameter ? 1 : 0;
+            const bool expected = isEffectParameter(parameter) &&
+                                  parameter != kParameterDelayTime;
+            CHECK(count == (expected ? 1 : 0));
+            if (isEffectParameter(parameter))
+                CHECK(knobSlot(parameter) < 0);
+        }
+        CHECK(cursorFor(Target::PanelTab) == Cursor::Hand);
+        CHECK(cursorFor(Target::DelayTime) == Cursor::Hand);
+        CHECK(cursorFor(Target::Outputs) == Cursor::Hand);
+    }
     CHECK(inside(slotRect(kPatternsPerBank - 1), transportRect()));
 
     // The selectors open their lists where the arrows are not.

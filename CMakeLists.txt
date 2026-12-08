@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.15)
-project(nineohnine VERSION 0.1.1 LANGUAGES C CXX)
+project(nineohnine VERSION 0.2.0 LANGUAGES C CXX)
 
 # The finished plugin bundles are copied here after each build. The build
 # directory keeps the intermediate files, the tests and the tools.
@@ -125,21 +125,34 @@ if(NINEOHNINE_BUILD_PLUGIN)
         endif()
     endfunction()
 
-    set(NINEOHNINE_PLUGIN_TARGETS vst3 clap lv2 au)
-    if(NINEOHNINE_BUILD_STANDALONE)
-        list(INSERT NINEOHNINE_PLUGIN_TARGETS 0 jack)
+    # VST3, CLAP and LV2 have the stereo output and one output for each
+    # voice.
+    nineohnine_add_plugin(NineOhNine vst3 clap lv2)
+
+    # The Audio Unit has the stereo output only: the Audio Unit wrapper of
+    # DPF gives a host one output bus. It is a second plugin target with
+    # NINEOHNINE_STEREO_ONLY, and it is copied to the output directory as
+    # NineOhNine.component. The preview programs are stereo too: a sound
+    # card has no place for the voice outputs.
+    if(APPLE)
+        nineohnine_add_plugin(NineOhNineStereo au)
+        target_compile_definitions(NineOhNineStereo PUBLIC
+            NINEOHNINE_STEREO_ONLY=1)
     endif()
-    nineohnine_add_plugin(NineOhNine ${NINEOHNINE_PLUGIN_TARGETS})
 
     if(NINEOHNINE_BUILD_STANDALONE)
         # Audible native preview for `just ui`. It plays a built-in test
         # signal. The released formats never compile the signal generator.
         nineohnine_add_plugin(NineOhNinePreview jack)
+        target_compile_definitions(NineOhNinePreview PUBLIC
+            NINEOHNINE_STEREO_ONLY=1)
         target_compile_definitions(NineOhNinePreview-dsp PRIVATE NINEOHNINE_PREVIEW=1)
 
         # Screenshot build for `just screenshots`. The UI writes each of its
         # states to an image file and quits. The target is silent.
         nineohnine_add_plugin(NineOhNineCapture jack)
+        target_compile_definitions(NineOhNineCapture PUBLIC
+            NINEOHNINE_STEREO_ONLY=1)
         target_compile_definitions(NineOhNineCapture-dsp PRIVATE
             NINEOHNINE_PREVIEW=1 NINEOHNINE_PREVIEW_SILENT=1)
         target_compile_definitions(NineOhNineCapture-ui PRIVATE
@@ -168,12 +181,12 @@ if(NINEOHNINE_BUILD_PLUGIN)
             return()
         endif()
         if(format STREQUAL "au")
-            set(bundle "${name}.component")
+            set(extension "component")
         else()
-            set(bundle "${name}.${format}")
+            set(extension "${format}")
         endif()
-        set(built "${CMAKE_BINARY_DIR}/bin/${bundle}")
-        set(finished "${NINEOHNINE_OUTPUT_DIR}/${bundle}")
+        set(built "${CMAKE_BINARY_DIR}/bin/${name}.${extension}")
+        set(finished "${NINEOHNINE_OUTPUT_DIR}/NineOhNine.${extension}")
 
         if(APPLE)
             if(format STREQUAL "au")
@@ -233,9 +246,10 @@ if(NINEOHNINE_BUILD_PLUGIN)
         )
     endfunction()
 
-    foreach(format vst3 clap au)
+    foreach(format vst3 clap)
         nineohnine_finish_format(NineOhNine "${format}")
     endforeach()
+    nineohnine_finish_format(NineOhNineStereo au)
     nineohnine_finish_lv2(NineOhNine)
 endif()
 
@@ -243,7 +257,7 @@ include(CTest)
 if(BUILD_TESTING)
     # One test program per area. None of them needs DPF.
     foreach(area bass_drum snare_drum tom rim_shot hand_clap hi_hat cymbal
-                 factory_patterns pattern sequencer parameter mixer midi_file
+                 factory_patterns pattern sequencer parameter mixer effects midi_file
                  ui_model)
         add_executable("nineohnine-${area}-test" "tests/${area}_test.cpp")
         target_include_directories("nineohnine-${area}-test" PRIVATE plugin dsp tests)

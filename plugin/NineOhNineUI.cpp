@@ -93,8 +93,9 @@ protected:
     void programLoaded(const std::uint32_t index) override {
         if (index >= kPrograms.size())
             return;
-        for (std::uint32_t i = 0; i < kSoundParameterCount; ++i)
-            parameters_[i] = programValue(kPrograms[index], i);
+        for (std::uint32_t i = 0; i < kParameterCount; ++i)
+            if (isKitParameter(i))
+                parameters_[i] = programValue(kPrograms[index], i);
         program_ = static_cast<int>(index);
         repaint();
     }
@@ -214,7 +215,7 @@ protected:
             }
             return true;
         }
-        const Hit hit = model::hitTest(x, y);
+        const Hit hit = model::hitTest(x, y, panelTab_);
 
         if (event.button == DGL_NAMESPACE::kMouseButtonRight) {
             // The right button sets and removes a flam on a voice step.
@@ -393,6 +394,18 @@ protected:
             if (!dragMidi())
                 exportMidi();
             return true;
+        case Target::PanelTab:
+            panelTab_ = hit.a;
+            hovered_ = {};
+            repaint();
+            return true;
+        case Target::DelayTime:
+            setParameter(kParameterDelayTime, static_cast<float>(hit.a));
+            return true;
+        case Target::Outputs:
+            if (kVoiceOutputs)
+                setParameter(kParameterOutputs, static_cast<float>(hit.a));
+            return true;
         }
         return false;
     }
@@ -425,7 +438,7 @@ protected:
             setPointer(available ? model::Cursor::Hand : model::Cursor::Arrow);
             return true;
         }
-        const Hit next = model::hitTest(x, y);
+        const Hit next = model::hitTest(x, y, panelTab_);
         if (paintLane_ >= 0) {
             // A drag over the steps gives each of them the value of the
             // first one.
@@ -450,8 +463,10 @@ protected:
         // The two MIDI controls take no click where the system has no file
         // drag.
         const bool unavailable =
-            !model::kFileDragAvailable && (next.target == Target::ExportMidi ||
-                                           next.target == Target::DragMidi);
+            (!model::kFileDragAvailable &&
+             (next.target == Target::ExportMidi ||
+              next.target == Target::DragMidi)) ||
+            (!kVoiceOutputs && next.target == Target::Outputs);
         setPointer(unavailable ? model::Cursor::Arrow
                                : model::cursorFor(next.target));
         return next.target != Target::None;
@@ -461,7 +476,7 @@ protected:
         if (menu_ != model::kMenuNone)
             return true;
         const Hit hit = model::hitTest(logicalX(event.pos.getX()),
-                                       logicalY(event.pos.getY()));
+                                       logicalY(event.pos.getY()), panelTab_);
         const bool fine = (event.mod & DGL_NAMESPACE::kModifierShift) != 0;
         if (hit.target == Target::LastStep || hit.target == Target::Flam) {
             const float steps = scroll_.steps(
@@ -522,7 +537,7 @@ protected:
     }
 
 #ifdef NINEOHNINE_UI_CAPTURE
-    std::size_t captureStateCount() const override { return 5; }
+    std::size_t captureStateCount() const override { return 6; }
     const char* captureStateName(const std::size_t state) const override {
         switch (state) {
         case 0:
@@ -533,8 +548,10 @@ protected:
             return "nineohnine-authentic";
         case 3:
             return "nineohnine-pattern-list";
-        default:
+        case 4:
             return "nineohnine-size-list";
+        default:
+            return "nineohnine-effects";
         }
     }
     void applyCaptureState(const std::size_t state) override {
@@ -553,6 +570,7 @@ protected:
         playing_ = 0;
         tempo_ = 120.0f;
         captureLamps_ = false;
+        panelTab_ = model::kPanelPattern;
         menu_ = state == 3 ? model::kMenuPattern
                            : (state == 4 ? model::kMenuSize : model::kMenuNone);
         menuHover_ = state == 3 ? 17 : (state == 4 ? 2 : -1);
@@ -569,8 +587,19 @@ protected:
             lane_ = kLaneClosedHat;
             mutes_[kLaneRimShot - 1] = kMuteOn;
             program_ = 1;
-            for (std::uint32_t i = 0; i < kSoundParameterCount; ++i)
-                parameters_[i] = programValue(kPrograms[1], i);
+            for (std::uint32_t i = 0; i < kParameterCount; ++i)
+                if (isKitParameter(i))
+                    parameters_[i] = programValue(kPrograms[1], i);
+        } else if (state == 5) {
+            // The effects page with the Trance kit and its pattern.
+            panelTab_ = model::kPanelEffects;
+            program_ = 5;
+            for (std::uint32_t i = 0; i < kParameterCount; ++i)
+                if (isKitParameter(i))
+                    parameters_[i] = programValue(kPrograms[5], i);
+            parameters_[kParameterPattern] = 24.0f;
+            playing_ = 24;
+            lane_ = kLaneOpenHat;
         } else if (state == 2) {
             parameters_[kParameterMode] = kModeAuthentic;
             parameters_[kParameterPattern] = 14.0f;
@@ -616,7 +645,7 @@ private:
         if (bracketEdit)
             editParameter(index, false);
         // The sound is no longer the sound of a kit.
-        if (index < kSoundParameterCount)
+        if (isKitParameter(index))
             program_ = -1;
         repaint();
     }
@@ -757,9 +786,11 @@ private:
     void applyProgram(const int index) {
         if (index < 0 || index >= kitCount())
             return;
-        for (std::uint32_t i = 0; i < kSoundParameterCount; ++i)
-            setParameter(
-                i, programValue(kPrograms[static_cast<std::size_t>(index)], i));
+        for (std::uint32_t i = 0; i < kParameterCount; ++i)
+            if (isKitParameter(i))
+                setParameter(
+                    i,
+                    programValue(kPrograms[static_cast<std::size_t>(index)], i));
         program_ = index;
         repaint();
     }
@@ -1062,8 +1093,17 @@ private:
     }
 
     void drawControl(const model::KnobDef& knob) {
-        const auto index = static_cast<std::uint32_t>(knob.parameter);
-        const bool isExtended = knob.row == model::kRowExtended;
+        drawKnobAt(static_cast<std::uint32_t>(knob.parameter), knob.label,
+                   model::knobCentreX(knob), model::knobCentreY(knob),
+                   model::knobRadius(knob), model::knobLabelY(knob),
+                   knob.row == model::kRowExtended);
+    }
+
+    // A knob with its label. An extended knob is small, and it is dimmed
+    // in the Authentic mode.
+    void drawKnobAt(const std::uint32_t index, const char* const name,
+                    const float cx, const float cy, const float radius,
+                    const float labelY, const bool isExtended) {
         const bool dimmed = isExtended && !extended();
         const bool hovered = hover(Target::Knob, static_cast<int>(index));
         const bool active =
@@ -1076,19 +1116,18 @@ private:
         style.dimmed = dimmed;
         if (dimmed)
             globalAlpha(0.3f);
-        drawKnob(model::knobCentreX(knob), model::knobCentreY(knob),
-                 model::knobRadius(knob),
-                 normaliseParameter(index, parameters_[index]), style);
+        drawKnob(cx, cy, radius, normaliseParameter(index, parameters_[index]),
+                 style);
         // While the pointer is on a knob, its label shows the value.
         char value[16]{};
-        const char* string = knob.label;
+        const char* string = name;
         if (hovered || active) {
             model::formatValue(index, parameters_[index], value, sizeof(value));
             string = value;
         }
-        boldLabel(model::knobCentreX(knob), model::knobLabelY(knob), string,
-                  isExtended ? 9.0f : 10.0f, isExtended ? kSlate : kInk,
-                  ALIGN_CENTER | ALIGN_MIDDLE, isExtended ? 0.4f : 0.6f);
+        boldLabel(cx, labelY, string, isExtended ? 9.0f : 10.0f,
+                  isExtended ? kSlate : kInk, ALIGN_CENTER | ALIGN_MIDDLE,
+                  isExtended ? 0.4f : 0.6f);
         if (dimmed)
             globalAlpha(1.0f);
     }
@@ -1307,14 +1346,24 @@ private:
         fillRect(r, 3.0f, kRaised);
         outlineRect(r, 3.0f, kRule);
 
-        drawChip(model::kPanelX, 420.0f, "SCALE");
+        for (int tab = 0; tab < model::kPanelTabCount; ++tab)
+            drawKey(model::panelTabRect(tab),
+                    model::kPanelTabNames[static_cast<std::size_t>(tab)],
+                    panelTab_ == tab, hover(Target::PanelTab, tab), 10.0f,
+                    0.8f);
+        if (panelTab_ == model::kPanelEffects) {
+            drawEffectsPage();
+            return;
+        }
+
+        drawChip(model::kPanelX, model::kScaleChipY, "SCALE");
         for (int scale = 0; scale < kScaleCount; ++scale)
             drawKey(model::scaleRect(scale),
                     kScaleNames[static_cast<std::size_t>(scale)],
                     pattern.scale == scale, hover(Target::Scale, scale), 10.0f,
                     0.0f);
 
-        drawChip(model::kPanelX, 471.0f, "SHUFFLE");
+        drawChip(model::kPanelX, model::kShuffleChipY, "SHUFFLE");
         for (int shuffle = 0; shuffle <= kShuffleMaximum; ++shuffle) {
             char number[4]{};
             std::snprintf(number, sizeof(number), "%d", shuffle);
@@ -1331,14 +1380,14 @@ private:
                           pattern.shuffle / 2);
         else
             std::snprintf(hint, sizeof(hint), "No shuffle at a triplet scale");
-        label(model::kPanelX, 524.0f, hint, 10.0f, kSlate,
+        label(model::kPanelX, model::kShuffleHintY, hint, 10.0f, kSlate,
               ALIGN_LEFT | ALIGN_MIDDLE);
 
-        drawChip(model::lastStepRect().x, 540.0f, "LAST STEP");
+        drawChip(model::lastStepRect().x, model::kLastStepChipY, "LAST STEP");
         char number[8]{};
         std::snprintf(number, sizeof(number), "%d", pattern.lastStep);
         drawValueBox(model::lastStepRect(), number, hover(Target::LastStep));
-        drawChip(model::flamRect().x, 540.0f, "FLAM");
+        drawChip(model::flamRect().x, model::kLastStepChipY, "FLAM");
         if (pattern.flam == 0)
             std::snprintf(number, sizeof(number), "Off");
         else
@@ -1346,9 +1395,9 @@ private:
                           20 + 4 * (pattern.flam - 1));
         drawValueBox(model::flamRect(), number, hover(Target::Flam));
 
-        fillRect({model::kPanelX, 596.0f, model::kPanelWidth, 1.0f}, 0.0f,
-                 kRule);
-        drawChip(model::kPanelX, 604.0f, "EDIT");
+        fillRect({model::kPanelX, model::kEditRuleY, model::kPanelWidth, 1.0f},
+                 0.0f, kRule);
+        drawChip(model::kPanelX, model::kEditChipY, "EDIT");
         for (int button = 0; button < model::kEditCount; ++button) {
             const bool unavailable =
                 button == model::kEditPaste && !clipboardValid_;
@@ -1360,10 +1409,12 @@ private:
             if (unavailable)
                 globalAlpha(1.0f);
         }
-        label(model::kPanelX, 686.0f, "Applies to the selected instrument.",
-              10.0f, kSlate, ALIGN_LEFT | ALIGN_MIDDLE);
-        label(model::kPanelX, 702.0f, "Right-click a step for a flam.", 10.0f,
-              kSlate, ALIGN_LEFT | ALIGN_MIDDLE);
+        label(model::kPanelX, model::kEditHintY,
+              "Applies to the selected instrument.", 10.0f, kSlate,
+              ALIGN_LEFT | ALIGN_MIDDLE);
+        label(model::kPanelX, model::kEditHintY + 13.0f,
+              "Right-click a step for a flam.", 10.0f, kSlate,
+              ALIGN_LEFT | ALIGN_MIDDLE);
 
         // The two MIDI controls need the system side of ui/FileDrag.hpp.
         if (!model::kFileDragAvailable)
@@ -1379,6 +1430,70 @@ private:
         drawKey(model::restoreRect(), "RESTORE FACTORY PATTERN", false,
                 hover(Target::Restore), 10.0f, 0.8f);
     }
+
+    // The effects and the output routing. The effects are extended
+    // controls: dimmed in the Authentic mode.
+    void drawEffectsPage() {
+        const bool dimmed = !extended();
+        drawChip(model::kPanelX, model::kDuckChipY, "DUCK");
+        drawChip(model::kMasterChipX, model::kDuckChipY, "MASTER");
+        fillRect({model::kPanelX, model::kDelayRuleY, model::kPanelWidth, 1.0f},
+                 0.0f, kRule);
+        drawChip(model::kPanelX, model::kDelayChipY, "DELAY");
+        for (const model::PanelKnob& knob : model::kPanelKnobs)
+            drawKnobAt(static_cast<std::uint32_t>(knob.parameter), knob.label,
+                       knob.x, knob.y, model::kPanelKnobRadius,
+                       model::panelKnobLabelY(knob), true);
+
+        const int time = static_cast<int>(parameters_[kParameterDelayTime]);
+        if (dimmed)
+            globalAlpha(0.3f);
+        for (int index = 0; index < model::kDelayTimeCount; ++index)
+            drawKey(model::delayTimeRect(index),
+                    kDelayTimeNames[static_cast<std::size_t>(index)],
+                    time == index, hover(Target::DelayTime, index), 10.0f,
+                    0.0f);
+        if (dimmed)
+            globalAlpha(1.0f);
+
+        fillRect(
+            {model::kPanelX, model::kOutputsRuleY, model::kPanelWidth, 1.0f},
+            0.0f, kRule);
+        drawChip(model::kPanelX, model::kOutputsChipY, "OUTPUTS");
+        const int outputs =
+            kVoiceOutputs ? static_cast<int>(parameters_[kParameterOutputs])
+                          : kOutputsMix;
+        if (!kVoiceOutputs)
+            globalAlpha(0.45f);
+        static constexpr const char* names[2] = {"MIX", "SEPARATE"};
+        for (int index = 0; index < 2; ++index)
+            drawKey(model::outputsRect(index), names[index], outputs == index,
+                    kVoiceOutputs && hover(Target::Outputs, index), 10.0f,
+                    0.8f);
+        if (!kVoiceOutputs)
+            globalAlpha(1.0f);
+        const char* first = "Mix: all voices on the stereo output.";
+        const char* second = "";
+        if (!kVoiceOutputs) {
+            first = "This format has the stereo output";
+            second = "only. Use VST3, CLAP or LV2.";
+        } else if (outputs == kOutputsSeparate) {
+            first = "One output for each voice. The";
+            second = "stereo output carries the delay.";
+        }
+        label(model::kPanelX, model::kOutputsHintY, first, 10.0f, kSlate,
+              ALIGN_LEFT | ALIGN_MIDDLE);
+        label(model::kPanelX, model::kOutputsHintY + 13.0f, second, 10.0f,
+              kSlate, ALIGN_LEFT | ALIGN_MIDDLE);
+    }
+
+    // A build with NINEOHNINE_STEREO_ONLY has no voice outputs. The
+    // screenshot build shows the editor of the formats that have them.
+#if defined(NINEOHNINE_STEREO_ONLY) && !defined(NINEOHNINE_UI_CAPTURE)
+    static constexpr bool kVoiceOutputs = false;
+#else
+    static constexpr bool kVoiceOutputs = true;
+#endif
 
     std::array<float, kParameterCount> parameters_{};
     std::array<Pattern, kPatternCount> patterns_{};
@@ -1412,6 +1527,7 @@ private:
     model::Cursor cursor_ = model::Cursor::Arrow;
     int menu_ = model::kMenuNone;
     int menuHover_ = -1;
+    int panelTab_ = model::kPanelPattern;
     int paintLane_ = -1;
     std::uint8_t paintValue_ = kStepOff;
     std::array<std::uint8_t, kStepCount> clipboard_{};

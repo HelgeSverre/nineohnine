@@ -16,6 +16,15 @@
 // Closed and open hi-hat are one voice with one level pot. A closed hi-hat
 // cuts an open hi-hat that still sounds.
 //
+// Each voice also has its own output, as on the hardware. With the Outputs
+// parameter at Separate the voices go to those outputs and leave the mix.
+//
+// The Extended mode adds effects (dsp/effects.h). The bass drum ducks the
+// hi-hat, the cymbals and the delay. The hi-hat, the hand clap and the ride
+// have a send to the delay, which returns to the mix. The compressor and
+// the drive work on the mix. The order is: voices, levels, ducking, delay,
+// output capacitors, compressor, drive, volume.
+//
 // setSampleRate() allocates. The other functions do not allocate, lock, or
 // call the system.
 
@@ -27,6 +36,7 @@
 #include "bass_drum.h"
 #include "common.h"
 #include "cymbal.h"
+#include "effects.h"
 #include "hand_clap.h"
 #include "hi_hat.h"
 #include "rim_shot.h"
@@ -79,6 +89,26 @@ inline constexpr std::array<std::array<double, 2>, kSourceCount> kMixGains{{
     {{12.0 / 15.0, 12.0 / 8.2}},  // hi-hat: 15k, 8.2k
     {{1.0, 12.0 / 10.0}},         // crash: 12k, 10k
     {{12.0 / 8.2, 12.0 / 15.0}},  // ride: 8.2k, 15k
+}};
+
+// One output sample: the mix, and each source for its own output.
+struct Frame : StereoSample {
+    std::array<double, kSourceCount> voices;
+};
+
+// The sources that the bass drum ducks.
+inline constexpr std::array<bool, kSourceCount> kDucked{{
+    false, false, false, false, false, false, false, true, true, true,
+}};
+
+// The name of each voice output.
+inline constexpr std::array<const char*, kSourceCount> kSourceNames{{
+    "Bass Drum", "Snare Drum", "Low Tom", "Mid Tom", "Hi Tom",
+    "Rim Shot",  "Hand Clap",  "Hi-Hat",  "Crash",   "Ride",
+}};
+
+inline constexpr std::array<const char*, kSourceCount> kSourceSymbols{{
+    "bd", "sd", "lt", "mt", "ht", "rs", "cp", "hh", "cr", "rd",
 }};
 
 // The source that plays the voice `voice` (the lane minus 1).
@@ -147,6 +177,22 @@ public:
                                            sampleRate_);
         // The gains reach a new position in about 5 ms.
         smoothing_ = dsp::onePoleCoefficient(0.005, sampleRate_);
+        ducker_.prepare(sampleRate_);
+        delay_.prepare(sampleRate_);
+        compressor_.prepare(sampleRate_);
+        setTempo(tempo_);
+    }
+
+    // Without voice outputs (a format with one stereo output) the Outputs
+    // parameter has no effect.
+    void setVoiceOutputsAvailable(const bool available) noexcept {
+        voiceOutputs_ = available;
+    }
+
+    // The tempo sets the time of the delay. Call before setParameters().
+    void setTempo(const double bpm) noexcept {
+        tempo_ = std::isfinite(bpm) && bpm >= 20.0 ? std::min(bpm, 400.0)
+                                                   : 120.0;
     }
 
     double sampleRate() const noexcept { return sampleRate_; }
@@ -170,9 +216,16 @@ public:
             line.fill(0.0);
         delayPosition_ = 0;
         blockerState_ = {0.0, 0.0};
+        voiceBlockers_.fill(0.0);
         setParameters(parameters);
         gains_ = gainTargets_;
         volume_ = volumeTarget_;
+        effects_ = effectTargets_;
+        ducker_.reset();
+        delay_.reset();
+        compressor_.reset();
+        driveLeft_.reset();
+        driveRight_.reset();
     }
 
     // Call once for each block, before process().
@@ -183,6 +236,25 @@ public:
         const auto ext = [&](const ParameterId id) noexcept {
             return extended ? parameters[id] : kParameterSpecs[id].defaultValue;
         };
+        const auto amount = [&](const ParameterId id) noexcept {
+            return static_cast<double>(dsp::clamp01(ext(id)));
+        };
+
+        effectTargets_.duck = amount(kParameterDuckAmount);
+        effectTargets_.sends = {amount(kParameterDelayHh),
+                                amount(kParameterDelayCp),
+                                amount(kParameterDelayRd)};
+        effectTargets_.compressor = amount(kParameterCompAmount);
+        effectTargets_.drive = amount(kParameterDrive);
+        ducker_.setRelease(ext(kParameterDuckRelease));
+        const int time = std::clamp(
+            static_cast<int>(ext(kParameterDelayTime) + 0.5f), 0,
+            static_cast<int>(kDelayTimeQuarters.size()) - 1);
+        delay_.setTime(60.0 / tempo_ *
+                       kDelayTimeQuarters[static_cast<std::size_t>(time)]);
+        delay_.setFeedback(ext(kParameterDelayFeedback));
+        delay_.setTone(ext(kParameterDelayTone));
+        separate_ = voiceOutputs_ && parameters[kParameterOutputs] >= 0.5f;
 
         dsp::BassDrum::Params bd;
         bd.tune = parameters[kParameterBdTune];
@@ -261,6 +333,7 @@ public:
         switch (voice) {
         case 0:
             bassDrum_.trigger(l);
+            ducker_.trigger();
             break;
         case 1:
             snareDrum_.trigger(l);
@@ -297,7 +370,7 @@ public:
         }
     }
 
-    StereoSample process() noexcept {
+    Frame process() noexcept {
         const std::array<double, kSourceCount> sources{{
             bassDrum_.process(), snareDrum_.process(), lowTom_.process(),
             midTom_.process(),   hiTom_.process(),     rimShot_.process(),
@@ -305,8 +378,27 @@ public:
             ride_.process(),
         }};
         volume_ += smoothing_ * (volumeTarget_ - volume_);
+        effects_.duck += smoothing_ * (effectTargets_.duck - effects_.duck);
+        effects_.compressor +=
+            smoothing_ * (effectTargets_.compressor - effects_.compressor);
+        effects_.drive += smoothing_ * (effectTargets_.drive - effects_.drive);
+        for (std::size_t send = 0; send < effects_.sends.size(); ++send)
+            effects_.sends[send] += smoothing_ * (effectTargets_.sends[send] -
+                                                  effects_.sends[send]);
+        // An amount that has reached 0 is exactly 0, so that the effect is
+        // exactly off.
+        const auto settled = [](const double value,
+                                const double target) noexcept {
+            return target == 0.0 && value < 1.0e-6 ? 0.0 : value;
+        };
+        const double duck =
+            1.0 - settled(effects_.duck, effectTargets_.duck) *
+                      ducker_.process();
+
+        Frame frame{};
         double left = 0.0;
         double right = 0.0;
+        double sent = 0.0;
         for (std::size_t source = 0; source < kSourceCount; ++source) {
             gains_[source] +=
                 smoothing_ * (gainTargets_[source] - gains_[source]);
@@ -317,17 +409,46 @@ public:
                 std::isfinite(sources[source]) ? sources[source] : 0.0;
             const std::size_t delay = static_cast<std::size_t>(
                 kLatencySamples - kSourceLatency[source]);
-            const double sample =
+            double sample =
                 line[(delayPosition_ + kDelayLength - delay) % kDelayLength] *
                 gains_[source];
-            left += sample * kMixGains[source][0];
-            right += sample * kMixGains[source][1];
+            if (kDucked[source])
+                sample *= duck;
+            if (source == kSourceHandClap)
+                sent += sample * effects_.sends[1];
+            else if (source == kSourceHiHat)
+                sent += sample * effects_.sends[0];
+            else if (source == kSourceRide)
+                sent += sample * effects_.sends[2];
+            if (separate_) {
+                // The output capacitor of the voice output.
+                voiceBlockers_[source] +=
+                    blocker_ * (sample - voiceBlockers_[source]);
+                frame.voices[source] =
+                    (sample - voiceBlockers_[source]) * volume_;
+            } else {
+                left += sample * kMixGains[source][0];
+                right += sample * kMixGains[source][1];
+            }
         }
         delayPosition_ = (delayPosition_ + 1) % kDelayLength;
+
+        const std::array<double, 2> repeats = delay_.process(sent);
+        left += repeats[0] * duck;
+        right += repeats[1] * duck;
+
         blockerState_[0] += blocker_ * (left - blockerState_[0]);
         blockerState_[1] += blocker_ * (right - blockerState_[1]);
-        return {(left - blockerState_[0]) * volume_,
-                (right - blockerState_[1]) * volume_};
+        left -= blockerState_[0];
+        right -= blockerState_[1];
+
+        const double gain = compressor_.process(
+            left, right,
+            settled(effects_.compressor, effectTargets_.compressor));
+        const double drive = settled(effects_.drive, effectTargets_.drive);
+        frame.left = driveLeft_.process(left * gain, drive) * volume_;
+        frame.right = driveRight_.process(right * gain, drive) * volume_;
+        return frame;
     }
 
 private:
@@ -342,6 +463,26 @@ private:
     std::size_t delayPosition_ = 0;
     double blocker_ = 0.0;
     std::array<double, 2> blockerState_{};
+    std::array<double, kSourceCount> voiceBlockers_{};
+
+    // The amounts of the effects, 0 to 1. The sends are hi-hat, hand clap
+    // and ride.
+    struct Effects {
+        double duck = 0.0;
+        std::array<double, 3> sends{};
+        double compressor = 0.0;
+        double drive = 0.0;
+    };
+    Effects effects_;
+    Effects effectTargets_;
+    double tempo_ = 120.0;
+    bool voiceOutputs_ = true;
+    bool separate_ = false;
+    dsp::Ducker ducker_;
+    dsp::PingPongDelay delay_;
+    dsp::Compressor compressor_;
+    dsp::Drive driveLeft_;
+    dsp::Drive driveRight_;
 
     dsp::BassDrum bassDrum_;
     dsp::SnareDrum snareDrum_;

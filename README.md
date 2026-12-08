@@ -1,6 +1,6 @@
 # NineOhNine
 
-![version 0.1.1](https://img.shields.io/badge/version-0.1.1-informational)
+![version 0.2.0](https://img.shields.io/badge/version-0.2.0-informational)
 ![VST3](https://img.shields.io/badge/VST3-supported-success)
 ![CLAP](https://img.shields.io/badge/CLAP-supported-success)
 ![LV2](https://img.shields.io/badge/LV2-supported-success)
@@ -36,6 +36,11 @@ levels.
 - **MIDI.** Notes play the voices. In the Host Note mode, notes on channel 16
   select patterns.
 - **Mute and solo** for each voice.
+- **Effects** in the Extended mode: the bass drum ducks the hi-hat and the
+  cymbals, a ping-pong delay in time with the tempo, a compressor and a
+  drive for the mix.
+- **One output for each voice** next to the stereo output (VST3, CLAP and
+  LV2).
 
 ## Formats and systems
 
@@ -46,8 +51,12 @@ levels.
 | LV2 | `NineOhNine.lv2` |
 | Audio Unit (macOS) | `NineOhNine.component` |
 
-The plugin is an instrument with one stereo output. It runs on macOS, Linux
-and Windows.
+The plugin is an instrument. It runs on macOS, Linux and Windows.
+
+| Format | Outputs |
+| --- | --- |
+| VST3, CLAP, LV2 | The stereo output and ten mono outputs: Bass Drum, Snare Drum, Low Tom, Mid Tom, Hi Tom, Rim Shot, Hand Clap, Hi-Hat, Crash, Ride |
+| Audio Unit | The stereo output |
 
 ## Install
 
@@ -80,7 +89,7 @@ The lamp of a section lights when one of its voices gets a hit.
 
 | Control | What it does |
 | --- | --- |
-| **KIT** | A click on the name opens the list of kits. The arrows load the previous or the next kit: Init Kit, Deep House, Hard Techno, Tight, Long Boom. A kit sets the sound controls only. It shows "Custom" after you change a knob. A host also lists the kits as programs. |
+| **KIT** | A click on the name opens the list of kits. The arrows load the previous or the next kit: Init Kit, Deep House, Hard Techno, Tight, Long Boom, Trance. A kit sets the sound controls and the effects, not the sequencer and not the outputs. It shows "Custom" after you change a knob. A host also lists the kits as programs. |
 | **PATTERN** | A click on the name opens the list of all 48 patterns, one column for each bank. The arrows select the previous or the next pattern. A `*` marks a pattern that is not the factory version. |
 | **AUTHENTIC / EXTENDED** | The mode. |
 | **Size button** | Opens the list of editor sizes: 75 %, 100 %, 125 % or 150 %. The session stores the size. On macOS, a size that the display does not show completely is not available. |
@@ -113,6 +122,30 @@ The lamp of a section lights when one of its voices gets a hit.
 | **DRAG MIDI** | Drag from this button to a track of the host or to a folder: the selected pattern as a MIDI file. macOS only. |
 | **RESTORE FACTORY PATTERN** | Brings the factory version of the selected pattern back. |
 
+The panel has two pages. **PATTERN** shows the controls above from SCALE
+down. **FX** shows the effects and the outputs.
+
+### The FX page
+
+![The FX page of the editor](docs/screenshots/nineohnine-effects.png)
+
+The effects work only in the Extended mode. At their default positions they
+are off. A kit sets them.
+
+| Control | What it does |
+| --- | --- |
+| **DUCK: AMOUNT** | How far each bass drum hit pulls down the hi-hat, the crash, the ride and the delay. |
+| **DUCK: RELEASE** | The time in which the level returns: 40 ms to 400 ms. |
+| **MASTER: COMP** | A compressor for the stereo mix. More is a lower threshold and, in the first quarter of the range, a higher ratio (to 4:1). |
+| **MASTER: DRIVE** | A soft limit for the stereo mix. Quiet parts get louder, peaks stay. |
+| **DELAY: HI HAT, CLAP, RIDE** | How much of the voice goes to the delay. |
+| **DELAY: FEEDBACK** | How many repeats. |
+| **DELAY: TONE** | The repeats from dark to thin. |
+| **1/16, 1/8T, 1/8, 1/8D, 1/4** | The time of the delay at the tempo of the sequencer: a 16th, an 8th triplet, an 8th, a dotted 8th, a quarter. The first repeat is on the left, the second on the right, and so on. |
+| **OUTPUTS** | **MIX**: all voices are on the stereo output. **SEPARATE**: each voice is on its own output only, at its level and after the ducking, and the stereo output carries only the delay. The Audio Unit has the stereo output only. |
+
+A kit does not change OUTPUTS.
+
 A step holds a closed hi-hat or an open hi-hat, not both: the hardware has
 one hi-hat voice, and a closed hit stops an open one.
 
@@ -125,6 +158,92 @@ one hi-hat voice, and a closed hit stops an open one.
 | Scroll on a knob | Changes the value in steps. Hold Shift for smaller steps. |
 | Arrow keys | Change the knob that you clicked last. Shift gives steps of 10. |
 | Pointer on a knob | The label shows the value, from 0 to 100. |
+
+## Parameters
+
+A host can automate every parameter. The number is the index of the
+parameter in the plugin; a session stores it, so the numbers do not change
+between versions. The symbol is the name in LV2. A knob goes from 0 to 1; the
+editor shows it as 0 to 100.
+
+| Group | Meaning |
+| --- | --- |
+| Hardware | A knob of the hardware panel. |
+| Extended | Works only in the Extended mode. At the default the voice is the hardware. |
+| Effect | Works only in the Extended mode. At the default the effect is off. |
+| Mode, Sequencer, Output | Not part of a kit. |
+
+| No. | Name | Symbol | Range | Default | Group |
+| --- | --- | --- | --- | --- | --- |
+| 0 | Total Accent | `total_accent` | 0 to 1 | 0.5 | Hardware |
+| 1 | BD Tune | `bd_tune` | 0 to 1 | 0.5 | Hardware |
+| 2 | BD Level | `bd_level` | 0 to 1 | 0.75 | Hardware |
+| 3 | BD Attack | `bd_attack` | 0 to 1 | 0.5 | Hardware |
+| 4 | BD Decay | `bd_decay` | 0 to 1 | 0.5 | Hardware |
+| 5 | SD Tune | `sd_tune` | 0 to 1 | 0.5 | Hardware |
+| 6 | SD Level | `sd_level` | 0 to 1 | 0.75 | Hardware |
+| 7 | SD Tone | `sd_tone` | 0 to 1 | 0.5 | Hardware |
+| 8 | SD Snappy | `sd_snappy` | 0 to 1 | 0.5 | Hardware |
+| 9 | LT Tune | `lt_tune` | 0 to 1 | 0.5 | Hardware |
+| 10 | LT Level | `lt_level` | 0 to 1 | 0.75 | Hardware |
+| 11 | LT Decay | `lt_decay` | 0 to 1 | 0.5 | Hardware |
+| 12 | MT Tune | `mt_tune` | 0 to 1 | 0.5 | Hardware |
+| 13 | MT Level | `mt_level` | 0 to 1 | 0.75 | Hardware |
+| 14 | MT Decay | `mt_decay` | 0 to 1 | 0.5 | Hardware |
+| 15 | HT Tune | `ht_tune` | 0 to 1 | 0.5 | Hardware |
+| 16 | HT Level | `ht_level` | 0 to 1 | 0.75 | Hardware |
+| 17 | HT Decay | `ht_decay` | 0 to 1 | 0.5 | Hardware |
+| 18 | Rim Shot Level | `rs_level` | 0 to 1 | 0.75 | Hardware |
+| 19 | Hand Clap Level | `cp_level` | 0 to 1 | 0.75 | Hardware |
+| 20 | Hi-Hat Level | `hh_level` | 0 to 1 | 0.75 | Hardware |
+| 21 | CH Decay | `ch_decay` | 0 to 1 | 0.35 | Hardware |
+| 22 | OH Decay | `oh_decay` | 0 to 1 | 0.6 | Hardware |
+| 23 | Crash Level | `cr_level` | 0 to 1 | 0.75 | Hardware |
+| 24 | Ride Level | `rd_level` | 0 to 1 | 0.75 | Hardware |
+| 25 | Crash Tune | `cr_tune` | 0 to 1 | 0.5 | Hardware |
+| 26 | Ride Tune | `rd_tune` | 0 to 1 | 0.5 | Hardware |
+| 27 | Volume | `volume` | 0 to 1 | 0.7 | Hardware |
+| 28 | BD Pitch | `bd_pitch` | 0 to 1 | 0.5 | Extended |
+| 29 | BD Depth | `bd_depth` | 0 to 1 | 0.5 | Extended |
+| 30 | BD Drive | `bd_drive` | 0 to 1 | 0 | Extended |
+| 31 | SD Decay | `sd_decay` | 0 to 1 | 0.5 | Extended |
+| 32 | SD Depth | `sd_depth` | 0 to 1 | 0.5 | Extended |
+| 33 | SD Snappy Decay | `sd_snap_decay` | 0 to 1 | 0.5 | Extended |
+| 34 | LT Depth | `lt_depth` | 0 to 1 | 0.5 | Extended |
+| 35 | LT Bend | `lt_bend` | 0 to 1 | 0.5 | Extended |
+| 36 | LT Tone | `lt_tone` | 0 to 1 | 0.5 | Extended |
+| 37 | MT Depth | `mt_depth` | 0 to 1 | 0.5 | Extended |
+| 38 | MT Bend | `mt_bend` | 0 to 1 | 0.5 | Extended |
+| 39 | MT Tone | `mt_tone` | 0 to 1 | 0.5 | Extended |
+| 40 | HT Depth | `ht_depth` | 0 to 1 | 0.5 | Extended |
+| 41 | HT Bend | `ht_bend` | 0 to 1 | 0.5 | Extended |
+| 42 | HT Tone | `ht_tone` | 0 to 1 | 0.5 | Extended |
+| 43 | Rim Shot Tune | `rs_tune` | 0 to 1 | 0.5 | Extended |
+| 44 | Rim Shot Decay | `rs_decay` | 0 to 1 | 0.5 | Extended |
+| 45 | Hand Clap Tune | `cp_tune` | 0 to 1 | 0.5 | Extended |
+| 46 | Hand Clap Tail | `cp_tail` | 0 to 1 | 0.5 | Extended |
+| 47 | Hi-Hat Tune | `hh_tune` | 0 to 1 | 0.5 | Extended |
+| 48 | Hi-Hat Tone | `hh_tone` | 0 to 1 | 0.5 | Extended |
+| 49 | Crash Decay | `cr_decay` | 0 to 1 | 1 | Extended |
+| 50 | Ride Decay | `rd_decay` | 0 to 1 | 1 | Extended |
+| 51 | Mode | `mode` | 0 = Authentic, 1 = Extended | 1 = Extended | Mode |
+| 52 | Run | `run` | 0 = Off, 1 = On | 0 = Off | Sequencer |
+| 53 | Pattern | `pattern` | 0 to 47 (A-01 to D-12) | 0 | Sequencer |
+| 54 | Play Mode | `play_mode` | 0 = Live, 1 = Host Note, 2 = Chain | 0 = Live | Sequencer |
+| 55 | Internal Sequencer | `int_seq` | 0 = Off, 1 = On | 1 = On | Sequencer |
+| 56 | Host Sync | `host_sync` | 0 = Off, 1 = On | 1 = On | Sequencer |
+| 57 | Tempo | `tempo` | 37 to 290 BPM | 120 | Sequencer |
+| 58 | Duck Amount | `duck_amount` | 0 to 1 | 0 | Effect |
+| 59 | Duck Release | `duck_release` | 0 to 1 | 0.5 | Effect |
+| 60 | Delay Hi-Hat | `delay_hh` | 0 to 1 | 0 | Effect |
+| 61 | Delay Hand Clap | `delay_cp` | 0 to 1 | 0 | Effect |
+| 62 | Delay Ride | `delay_rd` | 0 to 1 | 0 | Effect |
+| 63 | Delay Time | `delay_time` | 0 = 1/16, 1 = 1/8T, 2 = 1/8, 3 = 1/8D, 4 = 1/4 | 3 = 1/8D | Effect |
+| 64 | Delay Feedback | `delay_feedback` | 0 to 1 | 0.35 | Effect |
+| 65 | Delay Tone | `delay_tone` | 0 to 1 | 0.5 | Effect |
+| 66 | Compressor | `comp_amount` | 0 to 1 | 0 | Effect |
+| 67 | Drive | `drive` | 0 to 1 | 0 | Effect |
+| 68 | Outputs | `outputs` | 0 = Mix, 1 = Separate | 0 = Mix | Output |
 
 ## MIDI
 
@@ -191,6 +310,11 @@ ride to the left, hi tom and hi-hat to the right, the crash a little to the
 right. It delays each voice so that all of them are 16 samples late, and it
 removes frequencies below 5 Hz.
 
+The signal goes through these stages: the voices, their level controls, the
+ducking, the send to the delay, the pan resistors, the 5 Hz filter, the
+compressor, the drive, the volume. A voice output takes the voice after the
+ducking, through its own 5 Hz filter and the volume, without the pan.
+
 ### Where the model is not the hardware
 
 - The hardware fires the bass drum, the snare drum and two toms about 2 ms
@@ -202,7 +326,11 @@ removes frequencies below 5 Hz.
   after 43 ms, not 85 ms), and its highest resonance is too loud.
 - Some part values are fitted to measurements of real units and are not the
   printed values. The top of each file in `dsp/` lists them.
-- The plugin has one stereo output and no separate outputs for the voices.
+- On the hardware, a plug in a voice output takes the voice out of the mix.
+  The plugin has the OUTPUTS switch for all voices together.
+- The voice outputs follow the VOLUME knob. On the hardware they do not.
+- The ducking, the delay, the compressor and the drive are not on the
+  hardware. The Authentic mode switches them off.
 
 The research that the models come from is in `docs/research/`.
 
@@ -215,7 +343,8 @@ The research that the models come from is in `docs/research/`.
 | `dsp/rom_playback.h`, `dsp/hi_hat.h`, `dsp/cymbal.h` | The sample players. |
 | `plugin/NineOhNineSequencer.hpp` | The step sequencer. |
 | `plugin/MidiFile.hpp` | A pattern as a MIDI file. |
-| `plugin/NineOhNineDSP.hpp` | The voices and the mixer. |
+| `dsp/effects.h` | The ducking, the delay, the compressor and the drive. |
+| `plugin/NineOhNineDSP.hpp` | The voices, the mixer and the outputs. |
 
 ## Build
 
@@ -276,6 +405,8 @@ Two files are generated and are part of the repository:
 A tag `vX.Y.Z` that names the version in `CMakeLists.txt` makes a GitHub
 release with one archive for each system. A tag with a suffix, for example
 `v0.2.0-rc.1`, makes a pre-release.
+
+[CHANGELOG.md](CHANGELOG.md) lists the changes of each version.
 
 ## Layout
 
