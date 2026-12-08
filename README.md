@@ -224,14 +224,12 @@ just build      # the bundles go to output/
 just install    # copy them to the plugin folders of the current user
 ```
 
-| System | What you need more | Where `just install` puts the plugin |
-| --- | --- | --- |
-| macOS | Xcode command line tools | `~/Library/Audio/Plug-Ins/VST3`, `CLAP`, `Components`, `LV2` |
-| Linux | `pkg-config` and the development files of X11, Xext, Xrandr, Xcursor, OpenGL (Mesa) and D-Bus | `~/.vst3`, `~/.clap`, `~/.lv2` |
-| Windows | MSYS2 with the MinGW-w64 toolchain (`gcc`, `cmake`, `ninja`). Run `just` from the MinGW-w64 shell or from Git Bash. | `%LOCALAPPDATA%\Programs\Common\VST3` and `CLAP`, `%APPDATA%\LV2` |
-
-The Windows folders need no administrator rights. A host that searches only
-`C:\Program Files\Common Files` needs the user folder in its plugin paths.
+The recipes run on macOS, Linux and Windows. On Windows they run in
+PowerShell and build with MinGW-w64 (`gcc`, `g++` and `ninja` on the `PATH`,
+for example from MSYS2), because DPF does not build with Visual Studio. On
+Linux, the editor needs the X11 and OpenGL development packages:
+`libx11-dev libxext-dev libxrandr-dev libxcursor-dev libgl1-mesa-dev
+libdbus-1-dev` on Debian and Ubuntu.
 
 | Command | Purpose |
 | --- | --- |
@@ -239,14 +237,33 @@ The Windows folders need no administrator rights. A host that searches only
 | `just test` | Build and run all tests. |
 | `just warnings` | A strict warning pass (`-Wall -Wextra -Wpedantic -Werror`) over the headers. |
 | `just ui` | Open the standalone editor. |
-| `just screenshots` | Write the pictures in `docs/screenshots/` again. |
-| `just install` | Copy the bundles from `output/` to the plugin folders of the current user. |
-| `just uninstall` | Remove the bundles that `just install` copied. |
-| `just validate` | Validate the LV2 bundle. On macOS, also install the plugin and run `auval`. |
+| `just screenshots` | macOS and Linux: write the pictures in `docs/screenshots/` again. |
+| `just install` | Copy the bundles from `output/` to the plugin folders of the current user (table below). |
+| `just validate` | macOS and Linux: validate the LV2 bundle. On macOS, also install the plugin and run `auval`. |
+| `just validate-hosts` | macOS and Linux: run `pluginval` at strictness 10 on the VST3 and the Audio Unit, and `clap-validator` on the CLAP bundle. |
+| `just sign "<identity>"`, `just notarize <profile>` | macOS: sign the bundles with a Developer ID identity, and send them to the Apple notary service. |
 | `just clean` | Delete `build/` and `output/`. |
 
-`NINEOHNINE_BUILD_DIR`, `NINEOHNINE_OUTPUT_DIR`, and `NINEOHNINE_BUILD_TYPE`
-change the defaults.
+`just --list` shows only the recipes for the system it runs on.
+
+`just install` needs no administrator rights. It copies to these folders:
+
+| System | VST3 | CLAP | LV2 | Audio Unit |
+| --- | --- | --- | --- | --- |
+| macOS | `~/Library/Audio/Plug-Ins/VST3` | `~/Library/Audio/Plug-Ins/CLAP` | `~/Library/Audio/Plug-Ins/LV2` | `~/Library/Audio/Plug-Ins/Components` |
+| Linux | `~/.vst3` | `~/.clap` | `~/.lv2` | |
+| Windows | `%LOCALAPPDATA%\Programs\Common\VST3` | `%LOCALAPPDATA%\Programs\Common\CLAP` | `%APPDATA%\LV2` | |
+
+The environment variables `NINEOHNINE_BUILD_DIR`, `NINEOHNINE_OUTPUT_DIR`, and
+`NINEOHNINE_BUILD_TYPE` change the defaults. `NINEOHNINE_CMAKE_FLAGS` adds
+CMake arguments to the configure step, for example
+`-DNINEOHNINE_BUILD_STANDALONE=OFF` on a machine without an audio backend.
+
+## Releases
+
+A tag `vX.Y.Z` that names the version in `CMakeLists.txt` makes a GitHub
+release with one archive for each system. A tag with a suffix, for example
+`v0.2.0-rc.1`, makes a pre-release.
 
 Two files are generated and are part of the repository:
 
@@ -263,7 +280,7 @@ Two files are generated and are part of the repository:
 | `plugin/` | The plugin (`NineOhNinePlugin.cpp`), the mixer (`NineOhNineDSP.hpp`), the sequencer (`NineOhNineSequencer.hpp`), parameters and kits (`Parameters.hpp`), patterns (`Pattern.hpp`, `PatternStore.hpp`), what the editor reads from the processor (`NineOhNineShared.hpp`), the editor (`NineOhNineUI.cpp`) and its geometry (`NineOhNineUIModel.hpp`). |
 | `plugin/ui/` | Editor components: drawing, screenshot capture, drag, scroll, and the macOS file drag and save dialog (`FileDrag.mm`). |
 | `tests/` | One test program for each area. None of them needs DPF. |
-| `tools/` | The generators, the DPF patches (`patch_dpf.py`), `screenshots.sh`, and the LV2 vocabulary for validation. |
+| `tools/` | The generators, the DPF patches (`patch_dpf.py`), `install.cmake`, `warnings.cmake`, `screenshots.sh`, and the LV2 vocabulary for validation. |
 | `docs/research/` | The circuit, firmware and pattern research. |
 | `assets/ui/runtime/` | The fonts that the plugin contains. |
 
