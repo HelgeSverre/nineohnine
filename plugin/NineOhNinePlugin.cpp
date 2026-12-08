@@ -52,7 +52,7 @@ protected:
     const char* getMaker() const override { return "Helge Sverre"; }
     const char* getHomePage() const override { return "https://helgesver.re"; }
     const char* getLicense() const override { return "GPL-3.0-or-later"; }
-    std::uint32_t getVersion() const override { return d_version(0, 1, 0); }
+    std::uint32_t getVersion() const override { return d_version(0, 1, 1); }
 
     void initAudioPort(const bool input, const std::uint32_t index,
                        AudioPort& port) override {
