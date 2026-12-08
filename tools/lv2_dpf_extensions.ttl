@@ -1,0 +1,32 @@
+@prefix lv2:  <http://lv2plug.in/ns/lv2core#> .
+@prefix mod:  <http://moddevices.com/ns/mod#> .
+@prefix owl:  <http://www.w3.org/2002/07/owl#> .
+@prefix rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+
+# Third-party LV2 extension vocabulary emitted by DPF's LV2 TTL exporter.
+
+mod:brand
+    a rdf:Property , owl:DatatypeProperty ;
+    rdfs:domain lv2:Plugin ;
+    rdfs:range xsd:string ;
+    rdfs:label "brand" .
+
+mod:label
+    a rdf:Property , owl:DatatypeProperty ;
+    rdfs:domain lv2:Plugin ;
+    rdfs:range xsd:string ;
+    rdfs:label "label" .
+
+<http://kxstudio.sf.net/ns/lv2ext/props#NonAutomatable>
+    a lv2:PortProperty ;
+    rdfs:label "non-automatable" .
+
+<http://kxstudio.sf.net/ns/lv2ext/programs#Interface>
+    a lv2:ExtensionData ;
+    rdfs:label "programs interface" .
+
+<http://kxstudio.sf.net/ns/lv2ext/programs#UIInterface>
+    a lv2:ExtensionData ;
+    rdfs:label "programs UI interface" .

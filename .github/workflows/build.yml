@@ -1,0 +1,178 @@
+# Build and test the plugin on macOS, Linux and Windows.
+#
+# Every push and pull request builds all plugin formats, runs the tests, and
+# stores the bundles as a workflow artifact. A tag `vX.Y.Z` (or
+# `vX.Y.Z-suffix` for a pre-release) also creates a GitHub release with one
+# archive per system.
+name: build
+
+on:
+  push:
+    branches: ["**"]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: macOS
+            os: macos-15
+            archive: macos
+            # One binary for Apple silicon and Intel.
+            configure: >-
+              -G Ninja
+              "-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64"
+              -DCMAKE_OSX_DEPLOYMENT_TARGET=10.15
+          - name: Linux
+            os: ubuntu-22.04
+            archive: linux-x86_64
+            configure: -G Ninja
+          # DPF needs GL/glext.h, which the Windows SDK of Visual Studio does
+          # not have. MinGW-w64 has it and is the Windows toolchain that DPF
+          # supports. `-static` links the compiler runtime into each plugin,
+          # so a plugin needs no extra DLL.
+          - name: Windows
+            os: windows-2022
+            archive: windows-x86_64
+            configure: >-
+              -G Ninja
+              -DCMAKE_C_COMPILER=gcc
+              -DCMAKE_CXX_COMPILER=g++
+              -DCMAKE_EXE_LINKER_FLAGS=-static
+              -DCMAKE_SHARED_LINKER_FLAGS=-static
+              -DCMAKE_MODULE_LINKER_FLAGS=-static
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install build tools (macOS)
+        if: runner.os == 'macOS'
+        run: brew install ninja
+
+      - name: Install build tools and UI libraries (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build pkg-config \
+            libx11-dev libxext-dev libxrandr-dev libxcursor-dev \
+            libgl1-mesa-dev libdbus-1-dev
+
+      # The standalone programs are development tools and need an audio
+      # backend. A release holds only the plugin formats.
+      - name: Show the compiler (Windows)
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          g++ --version
+          ninja --version
+
+      - name: Configure
+        shell: bash
+        run: >-
+          cmake -S . -B build
+          -DCMAKE_BUILD_TYPE=Release
+          -DNINEOHNINE_BUILD_STANDALONE=OFF
+          ${{ matrix.configure }}
+
+      - name: Build
+        run: cmake --build build --config Release --parallel
+
+      - name: Test
+        run: ctest --test-dir build -C Release --output-on-failure
+
+      - name: List the plugin bundles
+        shell: bash
+        run: ls -la output
+
+      - name: Name the archive
+        id: archive
+        shell: bash
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            version="${GITHUB_REF_NAME#v}"
+          else
+            version="${GITHUB_SHA::7}"
+          fi
+          echo "name=nineohnine-${version}-${{ matrix.archive }}" >> "$GITHUB_OUTPUT"
+
+      - name: Pack (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          cp README.md output/README.md
+          cd output
+          # -y keeps the symbolic links inside the bundles.
+          zip -r -y -q "../${{ steps.archive.outputs.name }}.zip" .
+
+      - name: Pack (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          cp README.md output/README.md
+          tar -C output -czf "${{ steps.archive.outputs.name }}.tar.gz" .
+
+      - name: Pack (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          Copy-Item README.md output/README.md
+          Compress-Archive -Path output/* -DestinationPath "${{ steps.archive.outputs.name }}.zip"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ steps.archive.outputs.name }}
+          path: |
+            nineohnine-*.zip
+            nineohnine-*.tar.gz
+          if-no-files-found: error
+          retention-days: ${{ github.ref_type == 'tag' && 90 || 7 }}
+
+  release:
+    name: Release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+
+      # The tag must name the version in CMakeLists.txt, so a release and
+      # the plugins in it report the same version.
+      - name: Check the tag against the project version
+        run: |
+          project="$(sed -n 's/^project(nineohnine VERSION \([0-9.]*\).*/\1/p' CMakeLists.txt)"
+          tag="${GITHUB_REF_NAME#v}"
+          if [ "${tag%%-*}" != "$project" ]; then
+            echo "tag $GITHUB_REF_NAME does not match project version $project" >&2
+            exit 1
+          fi
+
+      - uses: actions/download-artifact@v8
+        with:
+          path: artifacts
+          merge-multiple: true
+
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ls -la artifacts
+          flags=()
+          # A tag with a suffix, for example v0.5.0-rc.1, is a pre-release.
+          if [[ "$GITHUB_REF_NAME" == *-* ]]; then
+            flags+=(--prerelease)
+          fi
+          gh release create "$GITHUB_REF_NAME" artifacts/* \
+            --title "NineOhNine ${GITHUB_REF_NAME#v}" \
+            --generate-notes --verify-tag "${flags[@]}"

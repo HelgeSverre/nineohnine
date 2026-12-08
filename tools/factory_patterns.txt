@@ -1,0 +1,997 @@
+# Factory pattern bank of nineohnine: 48 patterns, 4 banks of 12, in slot order.
+#
+# This file is the source of plugin/FactoryPatterns.generated.hpp. After an
+# edit, run from the project root:
+#
+#     python3 -I tools/generate_patterns.py
+#
+# The patterns come from docs/research/08-patterns.md (`id` is the pattern's ID
+# there). Only the text inside the ```pattern blocks is read.
+#
+# Fields
+#   name     at most 22 characters, unique
+#   genre    shown with the name
+#   bpm      one tempo or a range; the factory tempo is the middle of the range
+#   scale    16 (16th), 32 (32nd), 8t (8th triplet), 16t (16th triplet)
+#   length   last step: 1 to 16, and 12 at most on the triplet scales
+#   shuffle  0 to 6
+#   flam     0 to 8
+#   id, ref, conf   where the pattern comes from; not used by the generator.
+#            conf is the mark of the research report: 🟢 primary source,
+#            🟡 secondary sources, 🔴 constructed.
+#
+# Rows
+#   One row of exactly 16 steps for each voice that plays: BD SD LT MT HT RS CP
+#   CH OH CR RD. Steps after `length` are not played and are written as off.
+#   `.` rest, `x` normal, `X` accent, `f` flam.
+#   CH and OH are one voice: a step holds one of them, not both.
+#   AC is the Total Accent row: `.` or `A` (`X` means the same as `A`).
+
+
+## Bank A. House (opens with the first-load default and its Detroit group)
+
+### A-01
+
+```pattern
+name: Detroit Techno 1
+id: DET-1
+genre: Detroit techno
+bpm: 120-130
+scale: 16
+length: 16
+shuffle: 3
+flam: 0
+ref: Aulart 'Create a Detroit techno pattern with the TR-909' (tutorial pattern, not a specific record)
+conf: 🟡
+BD: X...X...X...X...
+CP: ....x.......x...
+CH: .x.X.x.X.x.X.x.X
+OH: ..x...x...x...x.
+AC: A...A...A...A...
+```
+
+### A-02
+
+```pattern
+name: Detroit Techno 2
+id: DET-2
+genre: Detroit techno
+bpm: 126-130
+scale: 16
+length: 16
+shuffle: 1
+flam: 0
+ref: constructed
+conf: 🟡
+BD: X...X...X...X...
+RS: x..x..x...x..x..
+CP: ....x.......x...
+CH: xxXxxxXxxxXxxxXx
+AC: ................
+```
+
+### A-03
+
+```pattern
+name: Detroit Techno Fill
+id: DET-3
+genre: Detroit techno
+bpm: 122-130
+scale: 16
+length: 16
+shuffle: 1
+flam: 0
+ref: constructed
+conf: 🟡
+BD: X...X...........
+LT: .......x........
+MT: ...........x....
+HT: ..............x.
+CP: ....x...........
+CH: ..x...x...x.....
+AC: ................
+```
+
+### A-04
+
+```pattern
+name: Chicago House 1
+id: CHI-1
+genre: Chicago house
+bpm: 118-125
+scale: 16
+length: 16
+shuffle: 0
+flam: 0
+ref: constructed
+conf: 🟡
+BD: X...X...X...X...
+CP: ....x.......x...
+OH: ..x...x...x...x.
+AC: ................
+```
+
+### A-05
+
+```pattern
+name: Chicago House 2
+id: CHI-2
+genre: Chicago house
+bpm: 120-126
+scale: 16
+length: 16
+shuffle: 3
+flam: 0
+ref: constructed
+conf: 🟡
+BD: X...X...X...X...
+CP: ....x.......x...
+CH: xxXxxxXxxxXxxxXx
+AC: ................
+```
+
+### A-06
+
+```pattern
+name: Chicago House Fill
+id: CHI-3
+genre: Chicago house
+bpm: 118-126
+scale: 16
+length: 16
+shuffle: 1
+flam: 0
+ref: constructed
+conf: 🔴
+BD: X...X...X.......
+SD: ............xxXX
+CP: ....x.......x...
+OH: ..x...x...x.....
+AC: ................
+```
+
+### A-07
+
+```pattern
+name: Deep House 1
+id: DEP-1
+genre: Deep house
+bpm: 118-124
+scale: 16
+length: 16
+shuffle: 1
+flam: 0
+ref: constructed
+conf: 🟡
+BD: x...x...x...x...
+RS: ...x......x...x.
+CP: ....x.......x...
+CH: .x.x.x.x.x.x.x.x
+AC: ................
+```
+
+### A-08
+
+```pattern
+name: Deep House 2
+id: DEP-2
+genre: Deep house
+bpm: 120-124
+scale: 16
+length: 16
+shuffle: 2
+flam: 0
+ref: constructed
+conf: 🟡
+BD: x...x...x...x...
+MT: ..x.....x.x.....
+CP: ....x.......x...
+CH: .x.x.x.x.x.x.x.x
+OH: ..............x.
+AC: ................
+```
+
+### A-09
+
+```pattern
+name: Deep House Fill
+id: DEP-3
+genre: Deep house
+bpm: 118-124
+scale: 16
+length: 16
+shuffle: 2
+flam: 0
+ref: constructed
+conf: 🔴
+BD: x...x...x...x...
+LT: ...............x
+MT: ............x...
+RS: ...........x.xxx
+CP: ....x...........
+AC: ................
+```
+
+### A-10
+
+```pattern
+name: UK Garage 2-Step 1
+id: UKG-1
+genre: UK garage
+bpm: 130-134
+scale: 16
+length: 16
+shuffle: 4
+flam: 0
+ref: constructed
+conf: 🟡
+BD: X.........X.....
+RS: .......x.......x
+CP: ....x.......x...
+CH: xxXxxxXxxxXxxxXx
+AC: ................
+```
+
+### A-11
+
+```pattern
+name: UK Garage 2-Step 2
+id: UKG-2
+genre: UK garage
+bpm: 130-134
+scale: 16
+length: 16
+shuffle: 4
+flam: 0
+ref: constructed
+conf: 🟡
+BD: X.....x..x......
+RS: .......x.......x
+CP: ....x.......x...
+CH: xxXxxxXxxxXxxx.x
+OH: ..............x.
+AC: ................
+```
+
+### A-12
+
+```pattern
+name: UK Garage Fill
+id: UKG-4
+genre: UK garage
+bpm: 130-134
+scale: 16
+length: 16
+shuffle: 4
+flam: 0
+ref: constructed
+conf: 🟡
+SD: ..............xx
+RS: .......x.....x.x
+CP: ....x.......x...
+CH: xxxxxxxxxxxxxx.x
+OH: ..............x.
+AC: ................
+```
+
+
+## Bank B. Techno
+
+### B-01
+
+```pattern
+name: Berlin Techno 1
+id: BER-1
+genre: Berlin techno
+bpm: 120-130
+scale: 16
+length: 16
+shuffle: 0
+flam: 0
+ref: constructed
+conf: 🟡
+BD: X...X...X...X...
+LT: ......x.......x.
+RS: ........x.......
+CP: ....x...........
+OH: ..x...x...x...x.
+AC: ................
+```
+
+### B-02
+
+```pattern
+name: Berlin Techno 2
+id: BER-2
+genre: Berlin techno
+bpm: 136-145
+scale: 16
+length: 16
+shuffle: 0
+flam: 0
+ref: constructed
+conf: 🟡
+BD: X...X...X...X...
+SD: ....X.......X...
+MT: ....x.......x...
+CH: xxXxxxXxxxXxxxXx
+AC: ................
+```
+
+### B-03
+
+```pattern
+name: Berlin Techno Fill
+id: BER-3
+genre: Berlin techno
+bpm: 120-130
+scale: 16
+length: 16
+shuffle: 0
+flam: 0
+ref: constructed
+conf: 🔴
+BD: X...X...X...X...
+LT: ......x.......x.
+CP: ....x.......xx.x
+OH: ..x...x...x...x.
+AC: ................
+```
+
+### B-04
+
+```pattern
+name: Dub Techno 1
+id: DUB-1
+genre: Dub techno
+bpm: 118-124
+scale: 16
+length: 16
+shuffle: 0
+flam: 0
+ref: constructed
+conf: 🟡
+BD: x...x...x...x...
+RS: ....x.......x...
+CH: ..x...x...x...x.
+AC: ................
+```
+
+### B-05
+
+```pattern
+name: Dub Techno 2
+id: DUB-2
+genre: Dub techno
+bpm: 118-124
+scale: 16
+length: 16
+shuffle: 0
+flam: 0
+ref: constructed
+conf: 🔴
+BD: x...x...x...x...
+MT: ...........x....
+RS: ....x.......x..x
+CH: ......x.......x.
+OH: ..x.......x.....
+AC: ................
+```
+
+### B-06
+
+```pattern
+name: Dub Techno Break
+id: DUB-3
+genre: Dub techno
+bpm: 118-124
+scale: 16
+length: 16
+shuffle: 0
+flam: 0
+ref: constructed
+conf: 🟡
+BD: x...x...........
+LT: ...............x
+MT: .............x..
+RS: ....x...x.x.x...
+CH: ..x...x.........
+OH: ..............x.
+AC: ................
+```
+
+### B-07
+
+```pattern
+name: Hardgroove 1
+id: HGV-1
+genre: Hardgroove
+bpm: 130-140
+scale: 16
+length: 16
+shuffle: 0
+flam: 0
+ref: constructed
+conf: 🟡
+BD: X...X...X...X...
+OH: ..x...x...x...x.
+RD: ..x...x...x...x.
+AC: ................
+```
+
+### B-08
+
+```pattern
+name: Hardgroove 3
+id: HGV-3
+genre: Hardgroove
+bpm: 130-140
+scale: 16
+length: 16
+shuffle: 2
+flam: 0
+ref: constructed
+conf: 🟡
+BD: X...X...X...X...
+LT: .x.x...x........
+MT: .........x.x.x.x
+CP: ............x...
+OH: ..x...x...x...x.
+AC: ................
+```
+
+### B-09
+
+```pattern
+name: Hardgroove Fill
+id: HGV-4
+genre: Hardgroove
+bpm: 130-140
+scale: 16
+length: 16
+shuffle: 2
+flam: 0
+ref: constructed
+conf: 🔴
+BD: X...X...X...X...
+LT: ............x..x
+MT: ..........x..xX.
+HT: ........xX.x....
+OH: ..x...x.........
+AC: ................
+```
+
+### B-10
+
+```pattern
+name: Industrial Techno 1
+id: HRD-1
+genre: Hard techno
+bpm: 126-130
+scale: 16
+length: 16
+shuffle: 0
+flam: 0
+ref: constructed
+conf: 🟡
+BD: X...X...X...X...
+SD: ....X.......X...
+LT: x.......x.......
+RS: .....x.......x..
+CH: ..x...x...x...x.
+AC: ................
+```
+
+### B-11
+
+```pattern
+name: Hard Techno 148
+id: HRD-2
+genre: Hard techno
+bpm: 145-150
+scale: 16
+length: 16
+shuffle: 0
+flam: 0
+ref: constructed
+conf: 🟡
+BD: X...X...X...X..x
+SD: ....X.......X...
+RS: x..x..x..x..x.x.
+CP: ....x.......x...
+CH: xxXxxxXxxxXxxxXx
+AC: ................
+```
+
+### B-12
+
+```pattern
+name: Hard Techno Fill
+id: HRD-3
+genre: Hard techno
+bpm: 145-150
+scale: 16
+length: 16
+shuffle: 0
+flam: 0
+ref: constructed
+conf: 🔴
+BD: X...X...X...xxxX
+SD: ..........x.x.X.
+CP: ....x.......x...
+CH: ..x...x...x.....
+AC: ................
+```
+
+
+## Bank C. Trance, hard dance and electro
+
+### C-01
+
+```pattern
+name: Classic Trance 1
+id: TRN-1
+genre: Trance
+bpm: 136-140
+scale: 16
+length: 16
+shuffle: 0
+flam: 0
+ref: constructed
+conf: 🟡
+BD: X...X...X...X...
+SD: ....x.......x...
+CP: ....x.......x...
+OH: ..x...x...x...x.
+AC: ..A...A...A...A.
+```
+
+### C-02
+
+```pattern
+name: Classic Trance 2
+id: TRN-2
+genre: Trance
+bpm: 136-140
+scale: 16
+length: 16
+shuffle: 0
+flam: 0
+ref: constructed
+conf: 🟡
+BD: X...X...X...X...
+SD: ....x.......x...
+HT: .x...x...x...x..
+CP: ....x.......x...
+CH: x...x...x...x...
+OH: ..x...x...x...x.
+AC: ................
+```
+
+### C-03
+
+```pattern
+name: Trance Build Bar
+id: TRN-3
+genre: Trance
+bpm: 136-140
+scale: 16
+length: 16
+shuffle: 0
+flam: 0
+ref: constructed
+conf: 🟡
+SD: xxxxxxxxXXXXXXXX
+CR: x...............
+AC: ............AAAA
+```
+
+### C-04
+
+```pattern
+name: Gabber 1
+id: GAB-1
+genre: Gabber
+bpm: 170-190
+scale: 16
+length: 16
+shuffle: 0
+flam: 0
+ref: constructed
+conf: 🟡
+BD: X...X...X...X...
+CP: ....x.......x...
+OH: ..x...x...x...x.
+AC: ..A...A...A...A.
+```
+
+### C-05
+
+```pattern
+name: Gabber 2
+id: GAB-2
+genre: Gabber
+bpm: 175-195
+scale: 16
+length: 16
+shuffle: 0
+flam: 0
+ref: constructed
+conf: 🔴
+BD: X...X...X...X..x
+SD: ....X.......X...
+CP: ....x.......x...
+OH: ..x...x...x...x.
+RD: ...x...x...x....
+AC: ................
+```
+
+### C-06
+
+```pattern
+name: Gabber Fill
+id: GAB-3
+genre: Gabber
+bpm: 175-190
+scale: 16
+length: 16
+shuffle: 0
+flam: 0
+ref: constructed
+conf: 🟡
+BD: X...X...X...X.XX
+SD: ........xxxxXX..
+CP: ....x...........
+AC: ................
+```
+
+### C-07
+
+```pattern
+name: Electro 1
+id: ELC-1
+genre: Electro
+bpm: 118-130
+scale: 16
+length: 16
+shuffle: 0
+flam: 0
+ref: constructed
+conf: 🟡
+BD: X......X..X.....
+SD: ....X.......X...
+CP: .......x......x.
+CH: xxXxxxXxxxXxxxXx
+AC: ................
+```
+
+### C-08
+
+```pattern
+name: Electro 4 Miami Bass
+id: ELC-4
+genre: Electro
+bpm: 120-132
+scale: 16
+length: 16
+shuffle: 0
+flam: 0
+ref: constructed
+conf: 🟡
+BD: X.....x...X.....
+CP: ....x.......x...
+CH: xxXxxxXxxxXxxxXx
+AC: ................
+```
+
+### C-09
+
+```pattern
+name: Electro Fill
+id: ELC-5
+genre: Electro
+bpm: 118-132
+scale: 16
+length: 16
+shuffle: 0
+flam: 0
+ref: constructed
+conf: 🟡
+BD: X.........X.....
+SD: ..........xxXXXX
+CP: ....x...........
+AC: ..............AA
+```
+
+### C-10
+
+```pattern
+name: Disco/Italo 1
+id: ITA-1
+genre: Italo disco
+bpm: 115-125
+scale: 16
+length: 16
+shuffle: 0
+flam: 0
+ref: Rene-Pierre Bardet, 260 Drum Machine Patterns (1987), 'Disco:1', grid read from the scan
+conf: 🟢
+BD: x...x...x...x...
+SD: ....x.......x...
+CH: x.x...x.x.x...x.
+OH: ....x.......x...
+AC: ................
+```
+
+### C-11
+
+```pattern
+name: Hi-NRG 1
+id: ITA-2
+genre: Italo disco
+bpm: 125-135
+scale: 16
+length: 16
+shuffle: 0
+flam: 0
+ref: constructed
+conf: 🟡
+BD: X...X...X...X...
+SD: ....X.......X...
+CP: ....x.......x...
+CH: xx.xxx.xxx.xxx.x
+OH: ..x...x...x...x.
+AC: ................
+```
+
+### C-12
+
+```pattern
+name: Disco Break Tom Run
+id: ITA-4
+genre: Italo disco
+bpm: 115-130
+scale: 16
+length: 16
+shuffle: 0
+flam: 0
+ref: Rene-Pierre Bardet, 260 Drum Machine Patterns, Disco 'Break:5', grid read from the scan
+conf: 🟢
+BD: ....x...........
+SD: ........xxx.....
+LT: .............xxx
+MT: ...........xx...
+OH: x...............
+AC: ................
+```
+
+
+## Bank D. Breaks, hip-hop and fills
+
+### D-01
+
+```pattern
+name: Breakbeat 1
+id: BRK-1
+genre: Breakbeat
+bpm: 120-140
+scale: 16
+length: 16
+shuffle: 1
+flam: 0
+ref: constructed
+conf: 🟡
+BD: X.x.......X.....
+SD: ....X..x.x..X...
+CH: x.x.x.x.x.x.x...
+OH: ..............x.
+AC: ................
+```
+
+### D-02
+
+```pattern
+name: Breakbeat 2
+id: BRK-2
+genre: Breakbeat
+bpm: 120-140
+scale: 16
+length: 16
+shuffle: 1
+flam: 0
+ref: constructed
+conf: 🟡
+BD: X.x.......X..x..
+SD: ....X..x.x..X.x.
+CH: x.x.x.x.x.x.x...
+OH: ..............x.
+AC: ................
+```
+
+### D-03
+
+```pattern
+name: Jungle 1
+id: JNG-1
+genre: Jungle
+bpm: 160-170
+scale: 16
+length: 16
+shuffle: 1
+flam: 0
+ref: constructed
+conf: 🟡
+BD: X.X.......XX....
+SD: ....X..x.x..X..x
+RD: x.x.x.x.x.x.x.x.
+AC: ................
+```
+
+### D-04
+
+```pattern
+name: Jungle 2
+id: JNG-2
+genre: Jungle
+bpm: 160-170
+scale: 16
+length: 16
+shuffle: 1
+flam: 0
+ref: constructed
+conf: 🟡
+BD: X.X..........X..
+SD: ....X.xx.x..X.xx
+RD: x.x.x.x.x.x.x.x.
+AC: ................
+```
+
+### D-05
+
+```pattern
+name: Jungle Fill
+id: JNG-3
+genre: Jungle
+bpm: 160-170
+scale: 16
+length: 16
+shuffle: 0
+flam: 0
+ref: constructed
+conf: 🟡
+BD: X.X.............
+SD: ....X...xxxxXXXX
+AC: ................
+```
+
+### D-06
+
+```pattern
+name: Drum & Bass 1
+id: DNB-1
+genre: Drum and bass
+bpm: 170-176
+scale: 16
+length: 16
+shuffle: 0
+flam: 0
+ref: constructed
+conf: 🟡
+BD: X.........X.....
+SD: ....X.......X...
+CH: x.x.x.x.x.x.x.x.
+AC: ................
+```
+
+### D-07
+
+```pattern
+name: Drum & Bass 2
+id: DNB-2
+genre: Drum and bass
+bpm: 170-176
+scale: 16
+length: 16
+shuffle: 0
+flam: 0
+ref: constructed
+conf: 🟡
+BD: X.........X.....
+SD: ....X..x.x..X..x
+CH: x.X.x.X.x.X.x.X.
+AC: ................
+```
+
+### D-08
+
+```pattern
+name: Drum & Bass Drop Fill
+id: DNB-5
+genre: Drum and bass
+bpm: 170-176
+scale: 16
+length: 16
+shuffle: 0
+flam: 0
+ref: constructed
+conf: 🟡
+SD: xxxxxxxxXXXXXXXX
+AC: ............AAAA
+```
+
+### D-09
+
+```pattern
+name: Boom Bap 1
+id: HIP-1
+genre: Hip-hop
+bpm: 85-95
+scale: 16
+length: 16
+shuffle: 1
+flam: 0
+ref: constructed
+conf: 🟡
+BD: X......x..X.....
+SD: ....X.......X...
+CH: x.x.x.x.x.x.x.x.
+AC: ................
+```
+
+### D-10
+
+```pattern
+name: Boom Bap 2
+id: HIP-2
+genre: Hip-hop
+bpm: 70-95
+scale: 16
+length: 16
+shuffle: 2
+flam: 0
+ref: constructed
+conf: 🟡
+BD: X..x......X.....
+SD: ....X.......X..x
+RS: .......x........
+CH: x.x.x.x.x.x.x.x.
+AC: ................
+```
+
+### D-11
+
+```pattern
+name: Owner's Manual Example
+id: MAN-1
+genre: Manual example
+bpm: 120
+scale: 16
+length: 16
+shuffle: 0
+flam: 0
+ref: TR-909 Owner's Manual p.9 (Pattern Write and Play, Step Write example)
+conf: 🟢
+BD: x......xx..x....
+SD: ....x.......x...
+CH: xxxxxxxxxxxxxxxx
+AC: A...A...A...A...
+```
+
+### D-12
+
+```pattern
+name: Triplet Snare Roll
+id: FIL-5
+genre: Fills
+bpm: 100-180
+scale: 8t
+length: 12
+shuffle: 0
+flam: 0
+ref: constructed
+conf: 🔴
+BD: X..X............
+SD: ......xxxXXX....
+CP: ...x............
+AC: ................
+```
