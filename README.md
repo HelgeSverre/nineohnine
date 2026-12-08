@@ -46,10 +46,15 @@ levels.
 | LV2 | `NineOhNine.lv2` |
 | Audio Unit (macOS) | `NineOhNine.component` |
 
-The plugin is an instrument with one stereo output. It is developed and
-tested on macOS. The build also has Linux and Windows targets.
+The plugin is an instrument with one stereo output. It runs on macOS, Linux
+and Windows.
 
-There is no installer yet. Build the plugin from source: see [Build](#build).
+## Install
+
+Download the archive for your system from the
+[releases](https://github.com/HelgeSverre/nineohnine/releases) and copy the
+bundles to the plugin folders of your system. The table in [Build](#build)
+lists the folders.
 
 ## Controls
 
