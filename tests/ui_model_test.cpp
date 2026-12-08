@@ -120,6 +120,18 @@ int main() {
         }
     }
 
+    // The cursor: a hand over every control that takes a click, a vertical
+    // arrow over a knob and the tempo, the arrow over the empty areas.
+    for (const Control& control : all) {
+        const Cursor cursor = cursorFor(control.hit.target);
+        const bool drag = control.hit.target == Target::Knob ||
+                          control.hit.target == Target::Tempo;
+        CHECK(cursor == (drag ? Cursor::Drag : Cursor::Hand));
+    }
+    CHECK(cursorFor(Target::None) == Cursor::Arrow);
+    CHECK(cursorFor(Target::KitMenu) == Cursor::Hand);
+    CHECK(cursorFor(Target::PatternMenu) == Cursor::Hand);
+
     // The empty areas take no click.
     CHECK(hitTest(-5.0, -5.0).target == Target::None);
     CHECK(hitTest(kWidth + 5.0, 400.0).target == Target::None);
@@ -207,10 +219,17 @@ int main() {
             CHECK(menuItemAt(kMenuSize, kits, r.centreX(), r.centreY()) ==
                   index);
         }
-        // The size control is in the left third of the window: it stays on
-        // the display when the window is larger than the display.
-        CHECK(sizeRect().right() < kWidth / 3.0f);
-        CHECK(sizeRect().right() < kitBox().x);
+        // A size that the display does not show completely is not offered.
+        CHECK(scaleFits(150, 0.0f, 0.0f));
+        CHECK(scaleFits(100, 1512.0f, 944.0f));
+        CHECK(!scaleFits(125, 1512.0f, 944.0f));
+        CHECK(!scaleFits(150, 1512.0f, 944.0f));
+        CHECK(scaleFits(150, 2560.0f, 1415.0f));
+        CHECK(largestFittingScale(150, 1512.0f, 944.0f) == 100);
+        CHECK(largestFittingScale(150, 2560.0f, 1415.0f) == 150);
+        CHECK(largestFittingScale(125, 2560.0f, 1415.0f) == 125);
+        CHECK(largestFittingScale(150, 800.0f, 600.0f) == 75);
+        CHECK(largestFittingScale(150, 0.0f, 0.0f) == 150);
         CHECK(menuItemAt(kMenuNone, kits, 700.0, 100.0) == -1);
         CHECK(menuItemAt(kMenuKit, kits, 5.0, 5.0) == -1);
         CHECK(menuContains(kMenuPattern, kits, patternMenuRect().x + 1.0,

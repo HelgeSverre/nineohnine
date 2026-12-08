@@ -290,12 +290,33 @@ protected:
     }
 
     // A raised cream key: start and stop.
+    // `pressed`: the key is down, so it sits on its shadow. `lit`: the lamp
+    // of the key is on. `lamp` says whether the key has a lamp at all.
     void drawCreamKey(const Rect& r, const char* const string,
-                      const bool highlighted) {
+                      const bool highlighted, const bool pressed,
+                      const bool lamp, const bool lit) {
+        const float travel = pressed ? 2.0f : 0.0f;
+        const Rect face{r.x, r.y + travel, r.width, r.height};
         fillRect({r.x, r.y + 3.0f, r.width, r.height}, 3.0f, kKeyEdge);
-        fillRect(r, 3.0f, highlighted ? Color(247, 243, 222) : kCream);
-        boldLabel(r.centreX(), r.centreY() + 0.5f, string, 10.0f, kChipText,
-                  ALIGN_CENTER | ALIGN_MIDDLE, 1.0f);
+        fillRect(face, 3.0f,
+                 pressed ? Color(226, 220, 190)
+                         : (highlighted ? Color(250, 247, 230) : kCream));
+        outlineRect(face, 3.0f, highlighted || pressed ? kSlate : kKeyEdge);
+        if (lamp) {
+            const Rect led{face.centreX() - 9.0f, face.y + 7.0f, 18.0f, 5.0f};
+            if (lit) {
+                beginPath();
+                rect(led.x - 6.0f, led.y - 6.0f, led.width + 12.0f,
+                     led.height + 12.0f);
+                fillPaint(boxGradient(led.x, led.y, led.width, led.height, 2.0f,
+                                      7.0f, alpha(kLampOn, 0.55f),
+                                      alpha(kLampOn, 0.0f)));
+                fill();
+            }
+            fillRect(led, 1.0f, lit ? kLampOn : kLedOff);
+        }
+        boldLabel(face.centreX(), face.centreY() + (lamp ? 5.0f : 0.5f), string,
+                  10.0f, kChipText, ALIGN_CENTER | ALIGN_MIDDLE, 1.0f);
     }
 
     // A box that shows a value: light, with a thin border.

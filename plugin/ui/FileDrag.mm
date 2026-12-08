@@ -111,4 +111,20 @@ bool saveFile(const std::uintptr_t nativeView, const char* const name,
     }
 }
 
+bool displaySize(const std::uintptr_t nativeView, float& width,
+                 float& height) {
+    @autoreleasepool {
+        NSView* const view = reinterpret_cast<NSView*>(nativeView);
+        NSScreen* screen = view != nil ? [[view window] screen] : nil;
+        if (screen == nil)
+            screen = [NSScreen mainScreen];
+        if (screen == nil)
+            return false;
+        const NSRect frame = [screen visibleFrame];
+        width = static_cast<float>(frame.size.width);
+        height = static_cast<float>(frame.size.height);
+        return width > 0.0f && height > 0.0f;
+    }
+}
+
 } // namespace nineohnine::ui

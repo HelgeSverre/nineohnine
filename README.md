@@ -78,7 +78,7 @@ The lamp of a section lights when one of its voices gets a hit.
 | **KIT** | A click on the name opens the list of kits. The arrows load the previous or the next kit: Init Kit, Deep House, Hard Techno, Tight, Long Boom. A kit sets the sound controls only. It shows "Custom" after you change a knob. A host also lists the kits as programs. |
 | **PATTERN** | A click on the name opens the list of all 48 patterns, one column for each bank. The arrows select the previous or the next pattern. A `*` marks a pattern that is not the factory version. |
 | **AUTHENTIC / EXTENDED** | The mode. |
-| **Size button** | Opens the list of editor sizes: 75 %, 100 %, 125 % or 150 %. The session stores the size. The button is at the left of the header, so a window that is larger than the display still shows it. |
+| **Size button** | Opens the list of editor sizes: 75 %, 100 %, 125 % or 150 %. The session stores the size. On macOS, a size that the display does not show completely is not available. |
 
 ### The transport
 

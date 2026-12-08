@@ -40,12 +40,9 @@ constexpr Rect patternPrevious() noexcept {
 constexpr Rect patternNext() noexcept { return {931.0f, 10.0f, 24.0f, 28.0f}; }
 // The two halves of the mode switch: 0 Authentic, 1 Extended.
 constexpr Rect modeRect(const int mode) noexcept {
-    return {1084.0f + 90.0f * static_cast<float>(mode), 10.0f, 90.0f, 28.0f};
+    return {1014.0f + 90.0f * static_cast<float>(mode), 10.0f, 90.0f, 28.0f};
 }
-// The size control is at the left of the header. A window that is larger
-// than the display then still shows it, and the user can make the window
-// smaller again.
-constexpr Rect sizeRect() noexcept { return {356.0f, 10.0f, 48.0f, 28.0f}; }
+constexpr Rect sizeRect() noexcept { return {1208.0f, 10.0f, 56.0f, 28.0f}; }
 
 // The editor sizes in percent.
 inline constexpr std::array<int, 4> kScales{{75, 100, 125, 150}};
@@ -400,16 +397,38 @@ constexpr Rect kitMenuItemRect(const int kit) noexcept {
             kitBox().width - 2.0f * kMenuPadding, kMenuRowHeight};
 }
 
-// The list of editor sizes, below the size control.
+// The list of editor sizes, below the size control. Its right edge is the
+// right edge of the control.
+inline constexpr float kSizeMenuWidth = 76.0f;
 constexpr Rect sizeMenuRect() noexcept {
-    return {sizeRect().x, 42.0f, 72.0f,
+    return {sizeRect().right() - kSizeMenuWidth, 42.0f, kSizeMenuWidth,
             2.0f * kMenuPadding +
                 kMenuRowHeight * static_cast<float>(kScales.size())};
 }
 constexpr Rect sizeMenuItemRect(const int index) noexcept {
-    return {sizeRect().x + kMenuPadding,
+    return {sizeMenuRect().x + kMenuPadding,
             42.0f + kMenuPadding + kMenuRowHeight * static_cast<float>(index),
-            72.0f - 2.0f * kMenuPadding, kMenuRowHeight};
+            kSizeMenuWidth - 2.0f * kMenuPadding, kMenuRowHeight};
+}
+
+// The largest size that a display of `width` by `height` points shows
+// completely, with room for the title bar of the window. The smallest size
+// is the answer when none fits. Without a known display (0 by 0) every size
+// fits.
+constexpr bool scaleFits(const int percent, const float width,
+                         const float height) noexcept {
+    if (!(width > 0.0f) || !(height > 0.0f))
+        return true;
+    return kWidth * static_cast<float>(percent) / 100.0f <= width &&
+           kHeight * static_cast<float>(percent) / 100.0f + 30.0f <= height;
+}
+constexpr int largestFittingScale(const int percent, const float width,
+                                  const float height) noexcept {
+    int best = kScales[0];
+    for (const int scale : kScales)
+        if (scale <= percent && scaleFits(scale, width, height))
+            best = scale;
+    return best;
 }
 
 // The pattern list: one column for each bank, with the name of the bank
@@ -506,6 +525,23 @@ struct Hit {
         return !(*this == other);
     }
 };
+
+// The mouse cursor over a target: a hand over a control that takes a click,
+// a vertical arrow over a control that the user drags up and down, and the
+// arrow of the system over the rest.
+enum class Cursor { Arrow, Hand, Drag };
+
+constexpr Cursor cursorFor(const Target target) noexcept {
+    switch (target) {
+    case Target::None:
+        return Cursor::Arrow;
+    case Target::Knob:
+    case Target::Tempo:
+        return Cursor::Drag;
+    default:
+        return Cursor::Hand;
+    }
+}
 
 constexpr Hit hitTest(const double x, const double y) noexcept {
     if (y < kHeaderHeight) {

@@ -205,8 +205,10 @@ protected:
             if (item >= 0 && event.button == DGL_NAMESPACE::kMouseButtonLeft) {
                 if (menu == model::kMenuKit)
                     applyProgram(item);
-                else if (menu == model::kMenuSize)
-                    setScale(model::kScales[static_cast<std::size_t>(item)]);
+                else if (menu == model::kMenuSize) {
+                    if (scaleFits(model::kScales[static_cast<std::size_t>(item)]))
+                        setScale(model::kScales[static_cast<std::size_t>(item)]);
+                }
                 else
                     setParameter(kParameterPattern, static_cast<float>(item));
             }
@@ -298,10 +300,14 @@ protected:
             toggleMute(hit.a - 1, kMuteSolo);
             return true;
         case Target::Start:
+            pressed_ = Target::Start;
             setParameter(kParameterRun, 1.0f);
+            repaint();
             return true;
         case Target::Stop:
+            pressed_ = Target::Stop;
             setParameter(kParameterRun, 0.0f);
+            repaint();
             return true;
         case Target::Bank:
             setParameter(kParameterPattern,
@@ -412,6 +418,11 @@ protected:
                 menuHover_ = item;
                 repaint();
             }
+            const bool available =
+                item >= 0 &&
+                (menu_ != model::kMenuSize ||
+                 scaleFits(model::kScales[static_cast<std::size_t>(item)]));
+            setPointer(available ? model::Cursor::Hand : model::Cursor::Arrow);
             return true;
         }
         const Hit next = model::hitTest(x, y);
@@ -436,6 +447,13 @@ protected:
             hovered_ = next;
             repaint();
         }
+        // The two MIDI controls take no click where the system has no file
+        // drag.
+        const bool unavailable =
+            !model::kFileDragAvailable && (next.target == Target::ExportMidi ||
+                                           next.target == Target::DragMidi);
+        setPointer(unavailable ? model::Cursor::Arrow
+                               : model::cursorFor(next.target));
         return next.target != Target::None;
     }
 
@@ -617,6 +635,10 @@ private:
 
     bool endDrags() {
         bool handled = false;
+        if (pressed_ != Target::None) {
+            pressed_ = Target::None;
+            handled = true;
+        }
         if (drag_.active()) {
             editParameter(static_cast<std::uint32_t>(drag_.parameter()), false);
             drag_.end();
@@ -808,7 +830,39 @@ private:
         applyScale(percent);
     }
 
-    void applyScale(const int percent) {
+    void setPointer(const model::Cursor cursor) {
+        if (cursor == cursor_)
+            return;
+        cursor_ = cursor;
+        getWindow().setCursor(
+            cursor == model::Cursor::Hand
+                ? DGL_NAMESPACE::kMouseCursorHand
+                : (cursor == model::Cursor::Drag
+                       ? DGL_NAMESPACE::kMouseCursorUpDown
+                       : DGL_NAMESPACE::kMouseCursorArrow));
+    }
+
+    // True when the display shows the whole window at `percent`.
+    bool scaleFits(const int percent) const {
+        float width = 0.0f;
+        float height = 0.0f;
+        if (!model::displaySize(getWindow().getNativeWindowHandle(), width,
+                                height))
+            return true;
+        return model::scaleFits(percent, width, height);
+    }
+
+    void applyScale(int percent) {
+        // A session from a larger display can ask for a size that this
+        // display does not show completely. The size control would then be
+        // outside the display.
+        if (!capturing()) {
+            float width = 0.0f;
+            float height = 0.0f;
+            if (model::displaySize(getWindow().getNativeWindowHandle(), width,
+                                   height))
+                percent = model::largestFittingScale(percent, width, height);
+        }
         if (percent == scale_ || capturing())
             return;
         // The window size is in pixels. The number of pixels for one unit
@@ -888,9 +942,15 @@ private:
             for (std::size_t index = 0; index < model::kScales.size(); ++index) {
                 char name[8]{};
                 std::snprintf(name, sizeof(name), "%d %%", model::kScales[index]);
+                // A size that the display cannot show is not available.
+                const bool fits = scaleFits(model::kScales[index]);
+                if (!fits)
+                    globalAlpha(0.35f);
                 drawMenuRow(model::sizeMenuItemRect(static_cast<int>(index)),
                             name, model::kScales[index] == scale_,
-                            static_cast<int>(index) == menuHover_);
+                            fits && static_cast<int>(index) == menuHover_);
+                if (!fits)
+                    globalAlpha(1.0f);
             }
             return;
         }
@@ -1038,8 +1098,15 @@ private:
         fillRect(r, 3.0f, kRaised);
         outlineRect(r, 3.0f, kRule);
 
-        drawCreamKey(model::startRect(), "START", hover(Target::Start));
-        drawCreamKey(model::stopRect(), "STOP", hover(Target::Stop));
+        // START stays down and its lamp is on while the sequencer runs.
+        // STOP is down while the button of the mouse is down on it.
+        const bool runs = shared_ != nullptr
+                              ? running_
+                              : parameters_[kParameterRun] >= 0.5f;
+        drawCreamKey(model::startRect(), "START", hover(Target::Start),
+                     runs || pressed_ == Target::Start, true, runs);
+        drawCreamKey(model::stopRect(), "STOP", hover(Target::Stop),
+                     pressed_ == Target::Stop, false, false);
 
         const Rect lens = model::tempoRect();
         fillRect(lens, 3.0f, kLens);
@@ -1341,6 +1408,8 @@ private:
     uint lastClickTime_ = 0;
     VerticalDrag drag_;
     ScrollAccumulator scroll_;
+    Target pressed_ = Target::None;
+    model::Cursor cursor_ = model::Cursor::Arrow;
     int menu_ = model::kMenuNone;
     int menuHover_ = -1;
     int paintLane_ = -1;
