@@ -78,7 +78,7 @@ The lamp of a section lights when one of its voices gets a hit.
 | **KIT** | A click on the name opens the list of kits. The arrows load the previous or the next kit: Init Kit, Deep House, Hard Techno, Tight, Long Boom. A kit sets the sound controls only. It shows "Custom" after you change a knob. A host also lists the kits as programs. |
 | **PATTERN** | A click on the name opens the list of all 48 patterns, one column for each bank. The arrows select the previous or the next pattern. A `*` marks a pattern that is not the factory version. |
 | **AUTHENTIC / EXTENDED** | The mode. |
-| **Size button** | The size of the editor: 75 %, 100 %, 125 % or 150 %. The session stores it. |
+| **Size button** | Opens the list of editor sizes: 75 %, 100 %, 125 % or 150 %. The session stores the size. The button is at the left of the header, so a window that is larger than the display still shows it. |
 
 ### The transport
 
@@ -259,18 +259,18 @@ The environment variables `NINEOHNINE_BUILD_DIR`, `NINEOHNINE_OUTPUT_DIR`, and
 CMake arguments to the configure step, for example
 `-DNINEOHNINE_BUILD_STANDALONE=OFF` on a machine without an audio backend.
 
-## Releases
-
-A tag `vX.Y.Z` that names the version in `CMakeLists.txt` makes a GitHub
-release with one archive for each system. A tag with a suffix, for example
-`v0.2.0-rc.1`, makes a pre-release.
-
 Two files are generated and are part of the repository:
 
 | File | Made by |
 | --- | --- |
 | `plugin/FactoryPatterns.generated.hpp` | `tools/generate_patterns.py` from `tools/factory_patterns.txt` |
 | `dsp/rom_data.generated.h` | `tools/generate_rom_data.py` from the three sample images |
+
+## Releases
+
+A tag `vX.Y.Z` that names the version in `CMakeLists.txt` makes a GitHub
+release with one archive for each system. A tag with a suffix, for example
+`v0.2.0-rc.1`, makes a pre-release.
 
 ## Layout
 

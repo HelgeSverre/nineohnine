@@ -40,9 +40,12 @@ constexpr Rect patternPrevious() noexcept {
 constexpr Rect patternNext() noexcept { return {931.0f, 10.0f, 24.0f, 28.0f}; }
 // The two halves of the mode switch: 0 Authentic, 1 Extended.
 constexpr Rect modeRect(const int mode) noexcept {
-    return {1014.0f + 90.0f * static_cast<float>(mode), 10.0f, 90.0f, 28.0f};
+    return {1084.0f + 90.0f * static_cast<float>(mode), 10.0f, 90.0f, 28.0f};
 }
-constexpr Rect sizeRect() noexcept { return {1214.0f, 10.0f, 50.0f, 28.0f}; }
+// The size control is at the left of the header. A window that is larger
+// than the display then still shows it, and the user can make the window
+// smaller again.
+constexpr Rect sizeRect() noexcept { return {356.0f, 10.0f, 48.0f, 28.0f}; }
 
 // The editor sizes in percent.
 inline constexpr std::array<int, 4> kScales{{75, 100, 125, 150}};
@@ -380,7 +383,7 @@ constexpr Rect restoreRect() noexcept {
 
 // The lists that open below the two selectors of the header. A list lies
 // over the other controls while it is open.
-enum Menu : int { kMenuNone = 0, kMenuKit, kMenuPattern };
+enum Menu : int { kMenuNone = 0, kMenuKit, kMenuPattern, kMenuSize };
 
 inline constexpr float kMenuRowHeight = 22.0f;
 inline constexpr float kMenuPadding = 5.0f;
@@ -395,6 +398,18 @@ constexpr Rect kitMenuItemRect(const int kit) noexcept {
     return {kitBox().x + kMenuPadding,
             42.0f + kMenuPadding + kMenuRowHeight * static_cast<float>(kit),
             kitBox().width - 2.0f * kMenuPadding, kMenuRowHeight};
+}
+
+// The list of editor sizes, below the size control.
+constexpr Rect sizeMenuRect() noexcept {
+    return {sizeRect().x, 42.0f, 72.0f,
+            2.0f * kMenuPadding +
+                kMenuRowHeight * static_cast<float>(kScales.size())};
+}
+constexpr Rect sizeMenuItemRect(const int index) noexcept {
+    return {sizeRect().x + kMenuPadding,
+            42.0f + kMenuPadding + kMenuRowHeight * static_cast<float>(index),
+            72.0f - 2.0f * kMenuPadding, kMenuRowHeight};
 }
 
 // The pattern list: one column for each bank, with the name of the bank
@@ -427,6 +442,10 @@ constexpr int menuItemAt(const int menu, const int kits, const double x,
         for (int pattern = 0; pattern < kPatternCount; ++pattern)
             if (patternMenuItemRect(pattern).contains(x, y))
                 return pattern;
+    } else if (menu == kMenuSize) {
+        for (int index = 0; index < static_cast<int>(kScales.size()); ++index)
+            if (sizeMenuItemRect(index).contains(x, y))
+                return index;
     }
     return -1;
 }
@@ -434,7 +453,8 @@ constexpr int menuItemAt(const int menu, const int kits, const double x,
 constexpr bool menuContains(const int menu, const int kits, const double x,
                             const double y) noexcept {
     return (menu == kMenuKit && kitMenuRect(kits).contains(x, y)) ||
-           (menu == kMenuPattern && patternMenuRect().contains(x, y));
+           (menu == kMenuPattern && patternMenuRect().contains(x, y)) ||
+           (menu == kMenuSize && sizeMenuRect().contains(x, y));
 }
 
 // ---- Hit test ----

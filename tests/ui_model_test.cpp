@@ -200,6 +200,17 @@ int main() {
             CHECK(menuItemAt(kMenuPattern, kits, r.centreX(), r.centreY()) ==
                   pattern);
         }
+        CHECK(inside(sizeMenuRect(), window));
+        for (int index = 0; index < static_cast<int>(kScales.size()); ++index) {
+            const Rect r = sizeMenuItemRect(index);
+            CHECK(inside(r, sizeMenuRect()));
+            CHECK(menuItemAt(kMenuSize, kits, r.centreX(), r.centreY()) ==
+                  index);
+        }
+        // The size control is in the left third of the window: it stays on
+        // the display when the window is larger than the display.
+        CHECK(sizeRect().right() < kWidth / 3.0f);
+        CHECK(sizeRect().right() < kitBox().x);
         CHECK(menuItemAt(kMenuNone, kits, 700.0, 100.0) == -1);
         CHECK(menuItemAt(kMenuKit, kits, 5.0, 5.0) == -1);
         CHECK(menuContains(kMenuPattern, kits, patternMenuRect().x + 1.0,

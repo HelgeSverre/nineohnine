@@ -205,6 +205,8 @@ protected:
             if (item >= 0 && event.button == DGL_NAMESPACE::kMouseButtonLeft) {
                 if (menu == model::kMenuKit)
                     applyProgram(item);
+                else if (menu == model::kMenuSize)
+                    setScale(model::kScales[static_cast<std::size_t>(item)]);
                 else
                     setParameter(kParameterPattern, static_cast<float>(item));
             }
@@ -352,7 +354,7 @@ protected:
             setParameter(kParameterMode, static_cast<float>(hit.a));
             return true;
         case Target::Size:
-            setScale(model::nextScale(scale_));
+            openMenu(model::kMenuSize);
             return true;
         case Target::KitPrevious:
             loadProgram(-1);
@@ -502,7 +504,7 @@ protected:
     }
 
 #ifdef NINEOHNINE_UI_CAPTURE
-    std::size_t captureStateCount() const override { return 4; }
+    std::size_t captureStateCount() const override { return 5; }
     const char* captureStateName(const std::size_t state) const override {
         switch (state) {
         case 0:
@@ -511,8 +513,10 @@ protected:
             return "nineohnine-playing";
         case 2:
             return "nineohnine-authentic";
-        default:
+        case 3:
             return "nineohnine-pattern-list";
+        default:
+            return "nineohnine-size-list";
         }
     }
     void applyCaptureState(const std::size_t state) override {
@@ -531,8 +535,9 @@ protected:
         playing_ = 0;
         tempo_ = 120.0f;
         captureLamps_ = false;
-        menu_ = state == 3 ? model::kMenuPattern : model::kMenuNone;
-        menuHover_ = state == 3 ? 17 : -1;
+        menu_ = state == 3 ? model::kMenuPattern
+                           : (state == 4 ? model::kMenuSize : model::kMenuNone);
+        menuHover_ = state == 3 ? 17 : (state == 4 ? 2 : -1);
         if (state == 1) {
             // A pattern that plays: the playhead is on step 5, where the
             // bass drum and the hi-hat sound. One voice is in solo.
@@ -863,8 +868,11 @@ private:
     void drawMenu() {
         if (menu_ == model::kMenuNone)
             return;
-        const Rect r = menu_ == model::kMenuKit ? model::kitMenuRect(kitCount())
-                                                : model::patternMenuRect();
+        const Rect r = menu_ == model::kMenuKit
+                           ? model::kitMenuRect(kitCount())
+                           : (menu_ == model::kMenuSize
+                                  ? model::sizeMenuRect()
+                                  : model::patternMenuRect());
         fillRect({r.x + 1.0f, r.y + 3.0f, r.width, r.height}, 4.0f,
                  alpha(kNavy, 0.18f));
         fillRect(r, 4.0f, kIvory);
@@ -874,6 +882,16 @@ private:
                 drawMenuRow(model::kitMenuItemRect(kit),
                             kPrograms[static_cast<std::size_t>(kit)].name,
                             kit == program_, kit == menuHover_);
+            return;
+        }
+        if (menu_ == model::kMenuSize) {
+            for (std::size_t index = 0; index < model::kScales.size(); ++index) {
+                char name[8]{};
+                std::snprintf(name, sizeof(name), "%d %%", model::kScales[index]);
+                drawMenuRow(model::sizeMenuItemRect(static_cast<int>(index)),
+                            name, model::kScales[index] == scale_,
+                            static_cast<int>(index) == menuHover_);
+            }
             return;
         }
         const int current = currentPattern();
