@@ -38,6 +38,12 @@
    limit. The program then sometimes does not quit, and never quits when the
    output device has gone. With the patch the mutex is locked and the wait
    ends after 0.5 s.
+5. DistrhoPluginCLAP.cpp: load a state that the host gives in small parts.
+   When a read ends in the middle of a string, stateLoad() of DPF 4238e1c7
+   tests the byte after the data for the end of the string. That byte is
+   from an earlier read or is not set. The keys and values are then cut,
+   and the parameters keep their old values (clap-validator test
+   state-buffered-streams).
 """
 
 import pathlib
@@ -461,6 +467,34 @@ def patch_rtaudio_stop(dpf_root: pathlib.Path) -> None:
     )
 
 
+def patch_clap_state_load(dpf_root: pathlib.Path) -> None:
+    path = dpf_root / "distrho/src/DistrhoPluginCLAP.cpp"
+    apply_replacements(
+        path,
+        "// nineohnine-clap-state-load",
+        [
+            (
+                """                // restore read character
+                buffer[read] = orig;
+
+                // if buffer offset points to null, we found the end of a string, lets check
+                if (buffer[i] == '\\0')""",
+                """                // restore read character
+                buffer[read] = orig;
+
+                // nineohnine-clap-state-load
+                // The string continues in the next read: the byte after
+                // the data is not part of the stream.
+                if (i >= read)
+                    break;
+
+                // if buffer offset points to null, we found the end of a string, lets check
+                if (buffer[i] == '\\0')""",
+            ),
+        ],
+    )
+
+
 if __name__ == "__main__":
     if len(sys.argv) != 2:
         sys.exit("Usage: patch_dpf.py <path/to/dpf-root>")
@@ -469,3 +503,4 @@ if __name__ == "__main__":
     patch_mac_views(root)
     patch_clap_latency(root)
     patch_rtaudio_stop(root)
+    patch_clap_state_load(root)

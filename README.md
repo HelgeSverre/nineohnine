@@ -1,6 +1,6 @@
 # NineOhNine
 
-![version 0.1.0](https://img.shields.io/badge/version-0.1.0-informational)
+![version 0.1.1](https://img.shields.io/badge/version-0.1.1-informational)
 ![VST3](https://img.shields.io/badge/VST3-supported-success)
 ![CLAP](https://img.shields.io/badge/CLAP-supported-success)
 ![LV2](https://img.shields.io/badge/LV2-supported-success)

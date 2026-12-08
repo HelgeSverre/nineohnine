@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.15)
-project(nineohnine VERSION 0.1.0 LANGUAGES C CXX)
+project(nineohnine VERSION 0.1.1 LANGUAGES C CXX)
 
 # The finished plugin bundles are copied here after each build. The build
 # directory keeps the intermediate files, the tests and the tools.
